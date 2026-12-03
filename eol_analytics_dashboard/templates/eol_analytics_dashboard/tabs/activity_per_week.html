@@ -18,7 +18,10 @@
         data-chart-data-src="${static.url('eol_analytics_dashboard/js/charts/chart_data_source.js')}"
         data-box-plot-src="${static.url('eol_analytics_dashboard/js/charts/box_plot_chart.js')}">${activity_per_week_config | n, dump_js_escaped_json}</script>
 <header class="tab-header">
-    <h2 class="tab-title">${_('Actividad por semana')}</h2>
+    <h2 class="tab-title">${_('Monitoreo semanal')}</h2>
+    <div class="tab-intro">
+        <p>${_('Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.')}</p>
+    </div>
 </header>
 
 <div class="srl-charts-wrapper">
@@ -31,17 +34,6 @@
             <p>${_('Este gráfico muestra los minutos que las y los estudiantes dedican semanalmente a trabajar en el curso en la plataforma EOL. Esto considera todas las actividades realizadas (evaluaciones, visualización de videos en la plataforma, lectura, entre otras).')}</p>
         </div>
         ${chart_bodies['dedicacion-semanal'] | n}
-    </section>
-
-    <section class="chart-panel" id="panel-dedicacion-tipo-actividad">
-        <div class="chart-header">
-            <h3 class="chart-title">${_('Dedicación por tipo de actividad')}</h3>
-        </div>
-        <div class="chart-description">
-            <p>${_('Este gráfico muestra los minutos (mediana) que las y los estudiantes han dedicado a cada tipo de contenido. Estos pueden ser: interactuar con videos, responder evaluaciones, participar en foros o revisar otro tipo de contenidos.')}</p>
-            <p>${_('El tiempo de interacción con los videos incluye todo el tiempo que el estudiante dedica al material, incluidas las pausas y los cambios de posición. El tiempo se comienza a medir desde la primera vez que presiona “play” y se detiene cuando el estudiante cambia de recurso en la plataforma, cuando el video termina o cuando el estudiante termina su sesión de estudio.')}</p>
-        </div>
-        ${chart_bodies['dedicacion-tipo-actividad'] | n}
     </section>
 
     <section class="chart-panel" id="panel-participacion-semanal">

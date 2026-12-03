@@ -81,7 +81,7 @@ class EolAnalyticsDashboardFragmentView(EdxFragmentView):
 
         CHART_IDS = [
             'completitud-acumulada', 'tiempo-acumulado',
-            'dedicacion-semanal', 'dedicacion-tipo-actividad', 'participacion-semanal',
+            'dedicacion-semanal', 'participacion-semanal',
             'dedicacion-seccion', 'dedicacion-calificaciones-subseccion',
             'visualizacion-videos',
         ]

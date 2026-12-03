@@ -1,5 +1,5 @@
 /*
- * Tab "Monitoreo general".
+ * Tab "Monitoreo acumulativo".
  *
  * Both charts are box plots by week and use the shared loader EOLDashboard.loadBoxPlotChart
  * (see analytics_dashboard.js). Their data comes from the view, through the JSON block

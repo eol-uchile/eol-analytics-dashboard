@@ -1,5 +1,5 @@
 /*
- * Tab "Actividad por semana".
+ * Tab "Monitoreo semanal".
  *
  *  - dedicacion_semanal: box plot by week, drawn by the shared loader EOLDashboard.loadBoxPlotChart.
  *    Its data comes from the view, through the key "weeklyDedicationData" of the JSON block
@@ -28,12 +28,6 @@
     }
 
     var loadPlaceholderCharts = dashboard.createTabLoader([
-        {
-            key: 'dedicacion_tipo_actividad',
-            wrapperId: 'dedicacion-tipo-actividad-chart-wrapper',
-            containerId: 'dedicacion-tipo-actividad-chart',
-            render: renderDedicacionTipoActividad
-        },
         {
             key: 'participacion_semanal',
             wrapperId: 'participacion-semanal-chart-wrapper',

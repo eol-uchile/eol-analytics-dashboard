@@ -2,7 +2,7 @@
 <%! from django.utils.translation import ugettext as _ %>
 <%namespace name='static' file='/static_content.html'/>
 <%block name="bodyclass">view-in-course</%block>
-<%block name="pagetitle">${_('Analítica')}</%block>
+<%block name="pagetitle">${_('Panel de Analíticas')}</%block>
 <%inherit file="/main.html" />
 
 <%block name="headextra">
@@ -19,25 +19,25 @@
 %>
 
 <main id="main" aria-label="Content" tabindex="-1">
-    <h2 class="hd hd-2 mt-0">${_('Analítica')}</h2>
+    <h2 class="hd hd-2 mt-0">${_('Panel de Analíticas')}</h2>
     <div class="eol-dashboard" id="eol-dashboard">
 
         <div class="eol-tabs" role="tablist" aria-label="${_('Secciones del análisis')}">
-            <button type="button" role="tab" class="eol-tab-btn active"
-                    id="tab-general_monitoring"
-                    aria-controls="tabpanel-general_monitoring"
-                    aria-selected="true"
-                    data-tab="general_monitoring"
-                    data-script="${static.url('eol_analytics_dashboard/js/tabs/general_monitoring.js')}">
-                ${_('Monitoreo general')}
-            </button>
             <button type="button" role="tab" class="eol-tab-btn"
                     id="tab-activity_per_week"
                     aria-controls="tabpanel-activity_per_week"
                     aria-selected="false"
                     data-tab="activity_per_week"
                     data-script="${static.url('eol_analytics_dashboard/js/tabs/activity_per_week.js')}">
-                ${_('Actividad por semana')}
+                ${_('Monitoreo semanal')}
+            </button>
+             <button type="button" role="tab" class="eol-tab-btn active"
+                    id="tab-general_monitoring"
+                    aria-controls="tabpanel-general_monitoring"
+                    aria-selected="true"
+                    data-tab="general_monitoring"
+                    data-script="${static.url('eol_analytics_dashboard/js/tabs/general_monitoring.js')}">
+                ${_('Monitoreo acumulativo')}
             </button>
             <button type="button" role="tab" class="eol-tab-btn"
                     id="tab-activity_per_module"
