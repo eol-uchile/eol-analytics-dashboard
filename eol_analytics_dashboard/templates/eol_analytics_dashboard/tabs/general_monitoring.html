@@ -9,7 +9,6 @@
     ##   course_id, use_api, api_url, cumulative_time_data
     course_id = context.get('course_id', '')
     general_monitoring_config = {
-        'apiUrl': context.get('api_url', ''),
         'cumulativeTimeData': context.get('cumulative_time_data', None),
         'cumulativeCompletionData': context.get('cumulative_completion_data', None),
     }
@@ -19,7 +18,7 @@
 <script type="application/json" id="general_monitoring_config"
         data-d3-src="https://cdn.jsdelivr.net/npm/d3@7.9/dist/d3.min.js"
         data-chart-data-src="${static.url('eol_analytics_dashboard/js/charts/chart_data_source.js')}"
-        data-box-plot-src="${static.url('eol_analytics_dashboard/js/charts/box_plot_chart.js')}">${general_monitoring_config | n, dump_js_escaped_json}</script>
+        data-line-chart-src="${static.url('eol_analytics_dashboard/js/charts/line_area_chart.js')}">${general_monitoring_config | n, dump_js_escaped_json}</script>
 
 <header class="tab-header">
     <h2 class="tab-title">${_('Monitoreo acumulativo')}</h2>

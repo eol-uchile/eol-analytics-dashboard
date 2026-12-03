@@ -6,11 +6,20 @@
  *
  * Supported data formats (each week has the same shape in both):
  *   API (one course):   { "weeks": [ WEEK, ... ] }
+ *   Chapters (one course, by section): { "unit": "hours", "chapters": [ CHAPTER, ... ] }
+ *   CHAPTER = { "block_id", "chapter_name", "chapter_number", "chart_data": [ { same five values } ] }
  *   Local (example_api.json, several courses; the course is picked by course_id):
  *                       { "courses": [ { "course_id": "...", "weeks": [ WEEK, ... ] } ] }
  *   WEEK = { "week_start_date": "03-08-2026", "week_number": 1,
  *            "chart_data": [ { "minimum", "first_quartile", "median", "third_quartile", "maximum" } ] }
+ *   (the older names "week" and "order" are also accepted)
  *
+ * Public API (window.EOLChartData):
+ *   load(options)                  -> Promise of the raw data, or null when there is no data yet.
+ *                                     options: { useApi, apiUrl, localChartData }
+ *   getCourseWeeks(data, courseId) -> items ready for EOLBoxPlot.render(), sorted by "order".
+ *   setState(container, state)     -> 'loading' | 'ready' | 'empty' | 'error' on the chart wrapper.
+ *   setRetryHandler(container, fn) -> runs fn when the "retry" button of the wrapper is clicked.
  */
 (function (root) {
     'use strict';
@@ -51,6 +60,9 @@
 
         if (Array.isArray(data.weeks)) { return data.weeks; }
 
+        // Chapters format (dedication by section): { "unit": "hours", "chapters": [ ... ] }
+        if (Array.isArray(data.chapters)) { return data.chapters; }
+
         if (Array.isArray(data.courses)) {
             var course = data.courses.filter(function (item) {
                 return item.course_id === courseId;
@@ -71,8 +83,11 @@
             var stats = Array.isArray(week.chart_data) ? week.chart_data[0] : week.chart_data;
             // Field names: current API uses week_start_date / week_number,
             // the older format used week / order. Both are accepted.
+            // Chapters use chapter_name / chapter_number instead.
             var label = week.week_start_date !== undefined ? week.week_start_date : week.week;
+            if (week.chapter_name !== undefined) { label = week.chapter_name; }
             var order = Number(week.week_number !== undefined ? week.week_number : week.order);
+            if (week.chapter_number !== undefined) { order = Number(week.chapter_number); }
             return {
                 label: label,
                 order: isFinite(order) ? order : index,

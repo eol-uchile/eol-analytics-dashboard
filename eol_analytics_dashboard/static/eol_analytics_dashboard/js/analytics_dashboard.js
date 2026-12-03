@@ -211,17 +211,20 @@
     /* ---------- API for the tab scripts ---------- */
 
     /*
-     * Shared box plot loader, for any tab that shows a box plot by week.
+     * Loader of the box plot by week, for any tab. It is independent of the line chart:
+     * the line chart is loaded by its own tab script (general_monitoring.js).
+     *
      * It reads its data from the tab's config block (a <script type="application/json"> whose id is
-     * options.configId) and draws the chart with EOLBoxPlot. No request is made from the browser.
+     * options.configId) and draws the chart. No request is made from the browser.
      *
-     *   options.configId    id of the JSON config block of the tab
-     *   options.chartId     chart id used by _chart_body.html (e.g. 'tiempo-acumulado')
-     *   options.configKey   key of the config block that holds the chart data ({ "weeks": [...] })
-     *   options.yLabel      function returning the translated y axis title
+     *   options.configId   id of the JSON config block of the tab
+     *   options.chartId    chart id used by _chart_body.html (e.g. 'dedicacion-semanal')
+     *   options.configKey  key of the config block that holds the chart data ({ "weeks": [...] })
+     *   options.yLabel     function returning the translated y axis title
      *
-     * The config block must also carry the script URLs as attributes: data-d3-src,
-     * data-chart-data-src and data-box-plot-src. Resolves true when the chart was drawn.
+     * The config block must carry the script URLs as attributes: data-d3-src,
+     * data-chart-data-src and data-box-plot-src.
+     * Resolves true when the chart was drawn.
      */
     function loadBoxPlotChart(panel, options) {
         var node = document.getElementById(options.configId);
