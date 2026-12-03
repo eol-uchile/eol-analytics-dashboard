@@ -99,7 +99,8 @@
             ensure(node && node.getAttribute('data-chart-data-src'), function () { return !!window.EOLChartData; }),
             ensure(node && node.getAttribute('data-line-chart-src'), function () { return !!window.EOLLineChart; })
         ]).then(function () {
-            return window.EOLChartData.load({ useApi: false, cumulativeTimeData: cfg.values[options.configKey] });
+            // The data already comes from the view, so it is used as it is ({ "weeks": [...] }).
+            return cfg.values[options.configKey] || null;
         }).then(function (data) {
             var items = window.EOLChartData.getCourseWeeks(data, cfg.values.courseId);
             if (!items.length) {
@@ -126,13 +127,13 @@
                     chartId: 'completitud-acumulada',
                     configKey: 'cumulativeCompletionData',
                     chartOptions: COMPLETITUD_CHART,
-                    yLabel: function () { return gettext('Completitus acumulada'); }
+                    yLabel: function () { return gettext('Completitud acumulada'); }
                 }),
                 loadLineChart(panel, {
                     chartId: 'tiempo-acumulado',
                     configKey: 'cumulativeTimeData',
                     chartOptions: TIEMPO_CHART,
-                    yLabel: function () { return gettext('Horas de conexión'); }
+                    yLabel: function () { return gettext('Horas de conexión acumulada'); }
                 })
             ]).then(function (results) {
                 return results.some(Boolean);
