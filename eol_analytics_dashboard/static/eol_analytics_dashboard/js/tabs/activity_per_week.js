@@ -7,8 +7,6 @@
  *  - participacion_semanal: bars (median dedication) + line (participation %), drawn by
  *    EOLBarLineChart with the loader of this file (independent of the box plot loader). Its data comes
  *    from the view, through the key "weeklyParticipationData" of the same JSON block.
- *  - dedicacion_tipo_actividad: still a placeholder. Its data comes from the tab endpoint
- *    (data-endpoint of the panel) under the key with the same name.
  */
 (function (window, document) {
     'use strict';
@@ -19,11 +17,6 @@
     // Resolved at call time so the translation catalog can be loaded after this file.
     function gettext(msgid) {
         return typeof window.gettext === 'function' ? window.gettext(msgid) : msgid;
-    }
-
-    // Replace each render with the code that draws the chart.
-    function renderDedicacionTipoActividad(container, data) {
-        dashboard.renderPlaceholder(container, data);
     }
 
     /* ---------- Participación semanal: own loader (independent of the box plot loader) ---------- */
@@ -97,10 +90,9 @@
         });
     }
 
-
     dashboard.registerTab('activity_per_week', {
         // The retry button of the dashboard calls this function again for the whole tab.
-        load: function (panel, endpoint) {
+        load: function (panel) {
             return Promise.all([
                 dashboard.loadBoxPlotChart(panel, {
                     configId: 'activity_per_week_config',
@@ -108,8 +100,7 @@
                     configKey: 'weeklyDedicationData',
                     yLabel: function () { return gettext('Horas de dedicación semanal'); }
                 }),
-                loadParticipacionSemanal(panel),
-                loadPlaceholderCharts(panel, endpoint)
+                loadParticipacionSemanal(panel)
             ]).then(function (results) {
                 return results.some(Boolean);
             });

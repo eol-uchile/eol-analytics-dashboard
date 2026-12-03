@@ -9,6 +9,7 @@
     ## It comes from the Django view context: section_dedication_data
     activity_per_module_config = {
         'sectionDedicationData': context.get('section_dedication_data', None),
+        'subsectionDedicationData': context.get('sequential_dedication_data', None),
     }
 %>
 ## JSON block read by js/tabs/activity_per_module.js. The script URLs go in data attributes
@@ -36,15 +37,24 @@
         ${chart_bodies['dedicacion-seccion'] | n}
     </section>
 
-    <section class="chart-panel" id="panel-dedicacion-calificaciones-subseccion">
+    <section class="chart-panel" id="panel-dedicacion-subseccion">
         <div class="chart-header">
-            <h3 class="chart-title">${_('Dedicación y calificaciones por subsección')}</h3>
+            <h3 class="chart-title">${_('Dedicación por subsección')}</h3>
         </div>
         <div class="chart-description">
-            <p>${_('Este gráfico muestra, en la parte superior, el tiempo dedicado (en minutos) por las y los estudiantes a cada subsección del curso. En la esquina superior izquierda puede filtrarse el gráfico para visualizar los módulos individualmente; de igual forma, se puede hacer doble clic en un módulo del gráfico 3.1 para lograr el mismo efecto.')}</p>
-            <p>${_('La parte inferior del gráfico muestra el promedio de calificación obtenido por los estudiantes en cada subsección evaluada, incluyendo el total de estudiantes (incluso a quienes no rindieron esa evaluación). Al posicionar el cursor sobre cada barra se puede ver la tasa de respuesta que tuvo cada evaluación; esto también se refleja en el color de las barras: las de menor tasa de respuesta son más claras.')}</p>
+            <p>${_('Este gráfico muestra el tiempo dedicado (en minutos) por las y los estudiantes a cada subsección del curso. Al posicionar el cursor sobre cada subsección se pueden ver los valores de la distribución del tiempo dedicado.')}</p>
         </div>
-        ${chart_bodies['dedicacion-calificaciones-subseccion'] | n}
+        ${chart_bodies['dedicacion-subseccion'] | n}
+    </section>
+
+    <section class="chart-panel" id="panel-calificaciones-subseccion">
+        <div class="chart-header">
+            <h3 class="chart-title">${_('Calificaciones por subsección')}</h3>
+        </div>
+        <div class="chart-description">
+            <p>${_('Este gráfico muestra el promedio de calificación obtenido por los estudiantes en cada subsección evaluada, incluyendo el total de estudiantes (incluso a quienes no rindieron esa evaluación). Al posicionar el cursor sobre cada barra se puede ver la tasa de respuesta que tuvo cada evaluación; esto también se refleja en el color de las barras: las de menor tasa de respuesta son más claras.')}</p>
+        </div>
+        ${chart_bodies['calificaciones-subseccion'] | n}
     </section>
 
 </div>

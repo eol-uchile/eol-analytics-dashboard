@@ -249,7 +249,8 @@
             ensure(node && node.getAttribute('data-chart-data-src'), function () { return !!window.EOLChartData; }),
             ensure(node && node.getAttribute('data-box-plot-src'), function () { return !!window.EOLBoxPlot; })
         ]).then(function () {
-            return window.EOLChartData.load({ useApi: false, cumulativeTimeData: config[options.configKey] });
+            // The data already comes from the view, so it is used as it is ({ "weeks": [...] }).
+            return config[options.configKey] || null;
         }).then(function (data) {
             var items = window.EOLChartData.getCourseWeeks(data, config.courseId);
             if (!items.length) {
