@@ -76,7 +76,7 @@ def get_api_weekly_engagement(course_id):
 
 #  TAB activity per moddule
 def get_api_section_dedication(course_id):
-    url = "{}/metrics/structure/dedication/charpter/{}/".format(get_base_url(), quote(six.text_type(course_id), safe=""))
+    url = "{}/metrics/structure/dedication/chapter/{}/".format(get_base_url(), quote(six.text_type(course_id), safe=""))
     try:
         response = requests.get(url, headers=get_api_headers(), timeout=15)
         response.raise_for_status()
