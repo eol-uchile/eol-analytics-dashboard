@@ -9,6 +9,7 @@
     ## It comes from the Django view context: weekly_dedication_data
     activity_per_week_config = {
         'weeklyDedicationData': context.get('weekly_dedication_data', None),
+        'weeklyParticipationData': context.get('weekly_engagement_data', None),
     }
 %>
 ## JSON block read by js/tabs/activity_per_week.js. The script URLs go in data attributes
@@ -16,7 +17,8 @@
 <script type="application/json" id="activity_per_week_config"
         data-d3-src="https://cdn.jsdelivr.net/npm/d3@7.9/dist/d3.min.js"
         data-chart-data-src="${static.url('eol_analytics_dashboard/js/charts/chart_data_source.js')}"
-        data-box-plot-src="${static.url('eol_analytics_dashboard/js/charts/box_plot_chart.js')}">${activity_per_week_config | n, dump_js_escaped_json}</script>
+        data-box-plot-src="${static.url('eol_analytics_dashboard/js/charts/box_plot_chart.js')}"
+        data-bar-line-chart-src="${static.url('eol_analytics_dashboard/js/charts/bar_line_chart.js')}">${activity_per_week_config | n, dump_js_escaped_json}</script>
 <header class="tab-header">
     <h2 class="tab-title">${_('Monitoreo semanal')}</h2>
     <div class="tab-intro">

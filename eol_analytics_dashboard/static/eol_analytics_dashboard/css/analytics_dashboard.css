@@ -7,6 +7,15 @@
     --srl-bg-panel: #f9f9f9;
     --srl-radius: 8px;
     --srl-gap: 20px;
+    
+    /*  Chart colors*/
+    --tu-default: #4fc99b;
+    --tu-blue: #087db2;
+    --tu-green: #00a676;
+    --tu-orange: #ea9a00;
+    --tu-pink: #c67b9c;
+    --media-light: #c9c9c9;
+    --media-dark: #5d5d5d;
 }
 
 /* ==========================================
