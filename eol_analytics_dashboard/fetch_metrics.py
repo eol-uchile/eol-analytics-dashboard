@@ -32,6 +32,7 @@ def check_api_availability():
         logger.exception("Connection to the API failed: %s", str(e))
         return False
 
+#  TAB acumulative monitoring
 def get_api_cumulative_completion(course_id):
     url = "{}/metrics/overview/completion/{}/".format(get_base_url(), quote(six.text_type(course_id), safe=""))
     try:
@@ -52,28 +53,58 @@ def get_api_cumulative_time(course_id):
         logger.exception("ERROR API (cumulative time): %s", str(e))
         return {}
 
-# TODO: ADD REAL ENDPOINT 
+#  TAB weekly monitoring
 def get_api_weekly_dedication(course_id):
-    url = "{}/metrics/overview/time/{}/".format(get_base_url(), quote(six.text_type(course_id), safe=""))
+    url = "{}/metrics/weekly/dedication/{}/".format(get_base_url(), quote(six.text_type(course_id), safe=""))
     try:
         response = requests.get(url, headers=get_api_headers(), timeout=15)
         response.raise_for_status()
         return response.json()
     except Exception as e:
-        logger.exception("ERROR API (cumulative time): %s", str(e))
+        logger.exception("ERROR API (weekly dedication): %s", str(e))
         return {}
 
+def get_api_weekly_engagement(course_id):
+    url = "{}/metrics/weekly/engagement/{}/".format(get_base_url(), quote(six.text_type(course_id), safe=""))
+    try:
+        response = requests.get(url, headers=get_api_headers(), timeout=15)
+        response.raise_for_status()
+        return response.json()
+    except Exception as e:
+        logger.exception("ERROR API (weekly engagement): %s", str(e))
+        return {}
+
+#  TAB activity per moddule
 def get_api_section_dedication(course_id):
-    url = "{}/metrics/overview/time/{}/".format(get_base_url(), quote(six.text_type(course_id), safe=""))
+    url = "{}/metrics/structure/dedication/charpter/{}/".format(get_base_url(), quote(six.text_type(course_id), safe=""))
     try:
         response = requests.get(url, headers=get_api_headers(), timeout=15)
         response.raise_for_status()
         return response.json()
     except Exception as e:
-        logger.exception("ERROR API (cumulative time): %s", str(e))
+        logger.exception("ERROR API (section dedication): %s", str(e))
         return {}
 
+def get_api_sequential_dedication(course_id):
+    url = "{}/metrics/structure/dedication/sequential/{}/".format(get_base_url(), quote(six.text_type(course_id), safe=""))
+    try:
+        response = requests.get(url, headers=get_api_headers(), timeout=15)
+        response.raise_for_status()
+        return response.json()
+    except Exception as e:
+        logger.exception("ERROR API (sequential dedication): %s", str(e))
+        return {}
 
+#  TAB videos
+def get_api_video_visualization(course_id):
+    url = "{}/metrics/video/visualization/{}/".format(get_base_url(), quote(six.text_type(course_id), safe=""))
+    try:
+        response = requests.get(url, headers=get_api_headers(), timeout=15)
+        response.raise_for_status()
+        return response.json()
+    except Exception as e:
+        logger.exception("ERROR API (video visualization): %s", str(e))
+        return {}
 
 
 

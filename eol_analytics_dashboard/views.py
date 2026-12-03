@@ -23,7 +23,10 @@ from .fetch_metrics import (
     get_api_cumulative_completion,
     get_api_cumulative_time,
     get_api_weekly_dedication,
+    get_api_weekly_engagement,
     get_api_section_dedication,
+    get_api_sequential_dedication,
+    get_api_video_visualization,
     check_api_availability
 )
 
@@ -48,20 +51,20 @@ class EolAnalyticsDashboardFragmentView(EdxFragmentView):
         current_username = request.user.username
         user_name = request.user.profile.name if hasattr(request.user, 'profile') else current_username
 
-        logger.info("EOL Analytics - username=%s", current_username)
+        logger.info("EOL Analytics - username=%s", user_name)
 
-        course_id = "course-v1:eol+DCC-CC4303_v1+2026_2_1"
-
-        # if USE_API:
-        check_api_availability()
-
-        general_data_cumulative_completion = get_api_cumulative_completion(course_id)
-        general_data_cumulative_time = get_api_cumulative_time(course_id)
-        weekly_dedication_data = get_api_weekly_dedication(course_id)
-        section_dedication_data = get_api_section_dedication(course_id)
+        course_id = "course-v1:eol+VET-GU18-19+2026_1_1"
         
-        # TODO: create manual loading
-
+        api_availability = check_api_availability()
+        if api_availability:
+            general_data_cumulative_completion = get_api_cumulative_completion(course_id)
+            general_data_cumulative_time = get_api_cumulative_time(course_id)
+            weekly_dedication_data = get_api_weekly_dedication(course_id)
+            weekly_engagement_data = get_api_weekly_engagement(course_id)
+            section_dedication_data = get_api_section_dedication(course_id)
+            sequential_dedication_data = get_api_sequential_dedication(course_id)
+            video_visualization_data = get_api_video_visualization(course_id)
+   
         context = {
             "course": course,
             'page_url': reverse('analytics_dashboard_view', kwargs={'course_id': six.text_type(course_key)}),
@@ -70,7 +73,10 @@ class EolAnalyticsDashboardFragmentView(EdxFragmentView):
             "cumulative_completion_data": general_data_cumulative_completion,
             "cumulative_time_data": general_data_cumulative_time,
             "weekly_dedication_data": weekly_dedication_data,
-            "section_dedication_data": section_dedication_data 
+            "weekly_engagement_data": weekly_engagement_data,
+            "section_dedication_data": section_dedication_data,
+            "sequential_dedication_data": sequential_dedication_data,
+            "video_visualization_data": video_visualization_data,
         }
 
         CHART_IDS = [
