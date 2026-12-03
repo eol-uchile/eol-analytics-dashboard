@@ -14,6 +14,21 @@
  *     options.height     chart height in px (default 360)
  *     options.yLabel     y axis title; pass it already translated, e.g. gettext('Horas ...')
  *     options.ariaLabel  accessible description; defaults to a translated generic text
+ *     options.longLabelLength  AUTOMATIC long labels: when any x axis label has more characters than
+ *                        this (default 20), all labels become vertical, in up to 2 lines of
+ *                        labelLineLength characters, and what does not fit is cut with "..."
+ *                        (example: "Sem 7. El modelo de" / "negocios - 1ª p..."). null disables it.
+ *     options.labelLines      force the number of lines (default: 2 for long labels, 1 otherwise).
+ *                        With more than one line the labels are wrapped by words.
+ *     options.labelLineLength max characters per line when wrapping (default 20)
+ *     options.labelRotation   force the angle in degrees, e.g. -90 for vertical (default: -90 for long
+ *                        labels; otherwise automatic, slanted only when
+ *                        the bands are narrow). Use -90 for vertical labels.
+ *     options.labelMaxLength  longer x axis labels are cut with "..." (default 18); the tooltip
+ *                        always shows the full label
+ *     options.tooltip    optional { show(event, html), move(event), hide() }, e.g. the dashboard helpers
+ *                        showTooltip / moveTooltip / hideTooltip. By default a .d3-tooltip element
+ *                        is created. It lists the five values of the box.
  *     options.colors     partial override of the colors: boxLower, boxUpper, median,
  *                        whisker, grid, axis
  *   defaultColors        the default colors; change them to restyle every chart at once
@@ -37,8 +52,16 @@
         height: 360,
         yLabel: '',
         ariaLabel: null,
+        tooltip: null,
+        labelMaxLength: 20,
+        longLabelLength: 20,
+        labelLines: null,
+        labelLineLength: 20,
+        labelRotation: null,
         colors: {}
     };
+
+    var TOOLTIP_ID = 'eol-box-plot-tooltip';
 
     /* ---------- i18n helpers ---------- */
 
@@ -57,11 +80,79 @@
         });
     }
 
+    function escapeHtml(value) {
+        return String(value).replace(/[&<>"']/g, function (character) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character];
+        });
+    }
+
+    /*
+     * Splits a label in up to `maxLines` lines of at most `lineLength` characters, breaking at spaces.
+     * What does not fit in the last line is cut with "...".
+     * Example (2 lines, 20 characters): "Sem 7. El modelo de" / "negocios - 1ª p..."
+     */
+    function wrapLabel(label, maxLines, lineLength) {
+        var words = String(label).split(/\s+/).filter(Boolean);
+        var lines = [];
+        var line = '';
+
+        for (var i = 0; i < words.length; i += 1) {
+            if (lines.length === maxLines - 1) {
+                // Last line: everything that is left, cut with "..." when it does not fit.
+                var rest = (line ? line + ' ' : '') + words.slice(i).join(' ');
+                lines.push(rest.length > lineLength ? rest.substring(0, lineLength - 3) + '...' : rest);
+                return lines;
+            }
+            var candidate = line ? line + ' ' + words[i] : words[i];
+            if (candidate.length <= lineLength) {
+                line = candidate;
+            } else if (line) {
+                lines.push(line);
+                line = '';
+                i -= 1;                 // try the same word on the next line
+            } else {
+                line = words[i];        // a single word longer than a line: it is cut at the end
+                lines.push(line.substring(0, lineLength));
+                line = '';
+            }
+        }
+        if (line) { lines.push(line); }
+        return lines.length ? lines : [''];
+    }
+
+    // Default tooltip: one shared .d3-tooltip element, positioned next to the pointer.
+    function createTooltip() {
+        var element = document.getElementById(TOOLTIP_ID);
+        if (!element) {
+            element = document.createElement('div');
+            element.id = TOOLTIP_ID;
+            element.className = 'd3-tooltip';
+            document.body.appendChild(element);
+        }
+
+        function move(event) {
+            var point = (event.touches && event.touches[0]) || event;
+            element.style.left = (point.pageX + 12) + 'px';
+            element.style.top = (point.pageY - 28) + 'px';
+        }
+
+        return {
+            show: function (event, html) {
+                element.innerHTML = html;
+                element.style.opacity = '1';
+                move(event);
+            },
+            move: move,
+            hide: function () { element.style.opacity = '0'; }
+        };
+    }
+
     /* ---------- drawing ---------- */
 
     function draw(d3, container, items, options) {
         var colors = options.colors;
         var formatNumber = d3.format('.2~f');
+        var tooltip = options.tooltip || createTooltip();
 
         container.innerHTML = '';
 
@@ -77,7 +168,39 @@
 
         // Slanted labels when the bands are too narrow to hold them horizontally.
         var rotateLabels = x.step() < 64;
-        margin.bottom = rotateLabels ? 72 : 40;
+        var longestLabel = d3.max(items, function (item) {
+            return Math.min(String(item.label).length, options.labelMaxLength);
+        }) || 0;
+        margin.bottom = rotateLabels ? Math.max(72, Math.ceil(longestLabel * 4.5) + 20) : 40;
+
+        // Wrapped and/or fixed-angle labels (e.g. vertical, two lines of up to 20 characters)
+        var hasLongLabels = options.longLabelLength !== null && options.longLabelLength !== undefined &&
+            items.some(function (item) { return String(item.label).length > options.longLabelLength; });
+        var maxLines = options.labelLines || (hasLongLabels ? 2 : 1);
+        var angleSetting = options.labelRotation !== null && options.labelRotation !== undefined
+            ? options.labelRotation
+            : (hasLongLabels ? -90 : null);
+        var wrapped = maxLines > 1;
+        var customAngle = angleSetting !== null;
+        var labelLines = {};
+        if (wrapped || customAngle) {
+            var longestLine = 0;
+            items.forEach(function (item) {
+                var lines = wrapped
+                    ? wrapLabel(item.label, maxLines, options.labelLineLength)
+                    : [String(item.label).length > options.labelMaxLength
+                        ? String(item.label).substring(0, options.labelMaxLength - 1) + '...'
+                        : String(item.label)];
+                labelLines[item.label] = lines;
+                lines.forEach(function (line) { longestLine = Math.max(longestLine, line.length); });
+            });
+            var angle = customAngle ? Math.abs(angleSetting) : 0;
+            var textExtent = angle === 0
+                ? 14 * maxLines
+                : Math.ceil(longestLine * 6.2 * Math.sin(angle * Math.PI / 180) + 14 * maxLines * Math.cos(angle * Math.PI / 180));
+            margin.bottom = Math.max(40, textExtent + 24);
+            rotateLabels = false;   // the angle is applied below
+        }
         var innerHeight = options.height - margin.top - margin.bottom;
 
         // The y domain covers every whisker, from the lowest minimum to the highest maximum.
@@ -108,13 +231,44 @@
         // Axes
         plot.append('g')
             .attr('transform', 'translate(0,' + innerHeight + ')')
-            .call(d3.axisBottom(x).tickSizeOuter(0))
+            .call(d3.axisBottom(x).tickSizeOuter(0).tickFormat(function (label) {
+                label = String(label);
+                return label.length > options.labelMaxLength
+                    ? label.substring(0, options.labelMaxLength - 1) + '...'
+                    : label;
+            }))
             .call(function (axis) {
                 axis.selectAll('text').attr('fill', colors.axis).style('font-size', '12px');
                 if (rotateLabels) {
                     axis.selectAll('text')
                         .attr('transform', 'rotate(-45)')
                         .style('text-anchor', 'end');
+                }
+
+                if (wrapped || customAngle) {
+                    var angle = customAngle ? angleSetting : 0;
+                    var lineHeight = 1.1;   // em
+                    axis.selectAll('.tick text').each(function (label) {
+                        var text = d3.select(this);
+                        var lines = labelLines[label] || [String(label)];
+                        text.text(null)
+                            .attr('transform', angle ? 'rotate(' + angle + ')' : null)
+                            .style('text-anchor', angle ? 'end' : 'middle')
+                            .attr('x', 0)
+                            .attr('y', 0)
+                            .attr('dy', null);
+                        // The block of lines is centered on the tick: the first line is moved up
+                        // by half of the block height (in the rotated frame "up" is sideways).
+                        lines.forEach(function (line, index) {
+                            text.append('tspan')
+                                .attr('x', angle ? -9 : 0)
+                                .attr('dy', index === 0
+                                    ? (0.35 - (lines.length - 1) * lineHeight / 2) + 'em'
+                                    : lineHeight + 'em')
+                                .text(line);
+                        });
+                        if (!angle) { text.attr('y', 9); }
+                    });
                 }
             });
 
@@ -146,18 +300,6 @@
             .enter().append('g')
             .attr('class', 'box')
             .attr('transform', function (item) { return 'translate(' + x(item.label) + ',0)'; });
-
-        // Native tooltip with the five values
-        boxes.append('title').text(function (item) {
-            return [
-                item.label,
-                interpolate(gettext('Máximo: %(value)s'), { value: formatNumber(item.maximum) }),
-                interpolate(gettext('Tercer cuartil: %(value)s'), { value: formatNumber(item.thirdQuartile) }),
-                interpolate(gettext('Mediana: %(value)s'), { value: formatNumber(item.median) }),
-                interpolate(gettext('Primer cuartil: %(value)s'), { value: formatNumber(item.firstQuartile) }),
-                interpolate(gettext('Mínimo: %(value)s'), { value: formatNumber(item.minimum) })
-            ].join('\n');
-        });
 
         // Whiskers: one vertical line from the minimum to the maximum...
         boxes.append('line')
@@ -195,6 +337,34 @@
             .attr('y2', function (item) { return y(item.median); })
             .attr('stroke', colors.median)
             .attr('stroke-width', 2);
+
+        // Tooltip with the five values. An invisible column spans the whole height of each band
+        // (on top of everything), so hovering anywhere over the box, its whiskers or the empty
+        // space above and below it shows the values.
+        function tooltipHtml(item) {
+            // Subsections also show the chapter they belong to (item.group).
+            var group = item.group ? escapeHtml(item.group) + '<br>' : '';
+            return '<strong>' + escapeHtml(item.label) + '</strong><br>' + group + [
+                interpolate(gettext('Máximo: %(value)s'), { value: formatNumber(item.maximum) }),
+                interpolate(gettext('Tercer cuartil: %(value)s'), { value: formatNumber(item.thirdQuartile) }),
+                interpolate(gettext('Mediana: %(value)s'), { value: formatNumber(item.median) }),
+                interpolate(gettext('Primer cuartil: %(value)s'), { value: formatNumber(item.firstQuartile) }),
+                interpolate(gettext('Mínimo: %(value)s'), { value: formatNumber(item.minimum) })
+            ].join('<br>');
+        }
+
+        var pad = (x.step() - bandWidth) / 2;
+        boxes.append('rect')
+            .attr('class', 'hover-column')
+            .attr('x', -pad)
+            .attr('y', 0)
+            .attr('width', x.step())
+            .attr('height', innerHeight)
+            .style('fill', 'transparent')
+            .style('cursor', 'pointer')
+            .on('mouseover touchstart', function (event, item) { tooltip.show(event, tooltipHtml(item)); })
+            .on('mousemove touchmove', function (event) { tooltip.move(event); })
+            .on('mouseout touchend', function () { tooltip.hide(); });
     }
 
     // Redraws the chart when the window is resized (one listener per container).

@@ -7,6 +7,9 @@
  * Supported data formats (each week has the same shape in both):
  *   API (one course):   { "weeks": [ WEEK, ... ] }
  *   Chapters (one course, by section): { "unit": "hours", "chapters": [ CHAPTER, ... ] }
+ *   Subsections: { "unit": "minutes", "chapters": [ { "chapter_name", "sequentials": [ SEQUENTIAL, ... ] } ] }
+ *   SEQUENTIAL = { "sequential_id", "sequential_name", "sequential_number", "chart_data": [ ... ] }
+ *   (the label is sequential_name; the chapter name is kept in item.group)
  *   CHAPTER = { "block_id", "chapter_name", "chapter_number", "chart_data": [ { same five values } ] }
  *   Local (example_api.json, several courses; the course is picked by course_id):
  *                       { "courses": [ { "course_id": "...", "weeks": [ WEEK, ... ] } ] }
@@ -32,7 +35,7 @@
         options = options || {};
 
         if (!options.useApi) {
-            var local = options.cumulativeTimeData;
+            var local = options.localChartData;
             if (typeof local === 'string') { local = JSON.parse(local); }
             return Promise.resolve(local || null);
         }
@@ -61,7 +64,22 @@
         if (Array.isArray(data.weeks)) { return data.weeks; }
 
         // Chapters format (dedication by section): { "unit": "hours", "chapters": [ ... ] }
-        if (Array.isArray(data.chapters)) { return data.chapters; }
+        // Sequentials format (dedication by subsection): each chapter holds a list of "sequentials".
+        // They are flattened into one list; "group" keeps the chapter name for the tooltip.
+        if (Array.isArray(data.chapters)) {
+            var hasSequentials = data.chapters.some(function (chapter) {
+                return Array.isArray(chapter.sequentials);
+            });
+            if (!hasSequentials) { return data.chapters; }
+
+            var rows = [];
+            data.chapters.forEach(function (chapter) {
+                (chapter.sequentials || []).forEach(function (sequential) {
+                    rows.push(Object.assign({ group: chapter.chapter_name }, sequential));
+                });
+            });
+            return rows;
+        }
 
         if (Array.isArray(data.courses)) {
             var course = data.courses.filter(function (item) {
@@ -86,10 +104,14 @@
             // Chapters use chapter_name / chapter_number instead.
             var label = week.week_start_date !== undefined ? week.week_start_date : week.week;
             if (week.chapter_name !== undefined) { label = week.chapter_name; }
+            // Subsections show the sequential name; the chapter name goes to "group".
+            if (week.sequential_name !== undefined) { label = week.sequential_name; }
             var order = Number(week.week_number !== undefined ? week.week_number : week.order);
             if (week.chapter_number !== undefined) { order = Number(week.chapter_number); }
+            if (week.sequential_number !== undefined) { order = Number(week.sequential_number); }
             return {
                 label: label,
+                group: week.group,
                 order: isFinite(order) ? order : index,
                 minimum: Number(stats.minimum),
                 firstQuartile: Number(stats.first_quartile),
