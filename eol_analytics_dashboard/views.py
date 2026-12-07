@@ -27,6 +27,7 @@ from .fetch_metrics import (
     get_api_section_dedication,
     get_api_sequential_dedication,
     get_api_video_visualization,
+    get_api_video_interaction,
     check_api_availability
 )
 
@@ -64,6 +65,8 @@ class EolAnalyticsDashboardFragmentView(EdxFragmentView):
             section_dedication_data = get_api_section_dedication(course_id)
             sequential_dedication_data = get_api_sequential_dedication(course_id)
             video_visualization_data = get_api_video_visualization(course_id)
+            video_interaction_data = get_api_video_interaction(course_id)
+
    
         context = {
             "course": course,
@@ -77,13 +80,14 @@ class EolAnalyticsDashboardFragmentView(EdxFragmentView):
             "section_dedication_data": section_dedication_data,
             "sequential_dedication_data": sequential_dedication_data,
             "video_visualization_data": video_visualization_data,
+            "video_interaction_data": video_interaction_data,
         }
 
         CHART_IDS = [
             'completitud-acumulada', 'tiempo-acumulado',
             'dedicacion-semanal', 'participacion-semanal',
             'dedicacion-seccion', 'dedicacion-subseccion', 'calificaciones-subseccion',
-            'visualizacion-videos',
+            'visualizacion-videos','interaccion-videos'
         ]
 
         context['chart_bodies'] = {

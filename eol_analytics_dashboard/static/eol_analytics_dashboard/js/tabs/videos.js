@@ -5,6 +5,9 @@
  *    EOLGroupedBoxPlot (js/charts/grouped_box_plot_chart.js) with the loader of this file.
  *    Its data comes from the view, through the key "videoViewsData" of the JSON block
  *    #videos_config rendered by videos.html ({ "chapters": { ... } }).
+ *  - interaccion_videos: bars (students who watched) + line (average interactions), same header by
+ *    chapter and sequential, drawn by EOLGroupedBarLine (js/charts/grouped_bar_line_chart.js).
+ *    Key "videoInteractionData" of the same JSON block.
  */
 (function (window, document) {
     'use strict';
@@ -51,10 +54,15 @@
         wrapper.setAttribute('aria-busy', state === 'loading' ? 'true' : 'false');
     }
 
-    // Resolves true when the chart was drawn.
-    function loadVisualizacionVideos(panel) {
-        var wrapper = panel.querySelector('#visualizacion-videos-chart-wrapper');
-        var container = panel.querySelector('#visualizacion-videos-chart');
+    /**
+     * Draws one chart of the tab. Resolves true when it was drawn.
+     *   spec: { chartId, configKey, scriptAttr, globalName, draw(chart, items, container) }
+     *   scriptAttr: data attribute of the config block with the URL of the chart script
+     *   globalName: global object exposed by that script (it must have parseChapters and render)
+     */
+    function loadChart(panel, spec) {
+        var wrapper = panel.querySelector('#' + spec.chartId + '-chart-wrapper');
+        var container = panel.querySelector('#' + spec.chartId + '-chart');
         var node = document.getElementById(CONFIG_ID);
         var config = {};
 
@@ -68,30 +76,65 @@
 
         return Promise.all([
             ensure(node && node.getAttribute('data-d3-src'), function () { return !!window.d3; }),
-            ensure(node && node.getAttribute('data-grouped-box-plot-src'), function () { return !!window.EOLGroupedBoxPlot; })
+            ensure(node && node.getAttribute(spec.scriptAttr), function () { return !!window[spec.globalName]; })
         ]).then(function () {
-            var items = window.EOLGroupedBoxPlot.parseChapters(config.videoViewsData);
+            var chart = window[spec.globalName];
+            var items = chart.parseChapters(config[spec.configKey]);
             if (!items.length) {
                 setState(wrapper, 'empty');
                 return false;
             }
             // Mark it ready before drawing, so the container is visible and has a width.
             setState(wrapper, 'ready');
-            window.EOLGroupedBoxPlot.render(window.d3, container, items, {
-                yLabel: gettext('Porcentaje de visualización del video')
-            });
+            spec.draw(chart, items, container);
             return true;
         }).catch(function (error) {
-            console.error('[videos] Could not show "visualizacion-videos"', error);
+            console.error('[videos] Could not show "' + spec.chartId + '"', error);
             setState(wrapper, 'error');
             return false;
+        });
+    }
+
+    // Visualización de videos: box plot of the percentage of the video watched.
+    function loadVisualizacionVideos(panel) {
+        return loadChart(panel, {
+            chartId: 'visualizacion-videos',
+            configKey: 'videoViewsData',
+            scriptAttr: 'data-grouped-box-plot-src',
+            globalName: 'EOLGroupedBoxPlot',
+            draw: function (chart, items, container) {
+                chart.render(window.d3, container, items, {
+                    yLabel: gettext('Porcentaje de visualización del video')
+                });
+            }
+        });
+    }
+
+    // Interacción con los videos: bars (students who watched) + line (average interactions).
+    function loadInteraccionVideos(panel) {
+        return loadChart(panel, {
+            chartId: 'interaccion-videos',
+            configKey: 'videoInteractionData',
+            scriptAttr: 'data-grouped-bar-line-chart-src',
+            globalName: 'EOLGroupedBarLine',
+            draw: function (chart, items, container) {
+                chart.render(window.d3, container, items, {
+                    barLabel: gettext('Estudiantes que visualizaron el video'),
+                    lineLabel: gettext('Promedio de interacciones')
+                });
+            }
         });
     }
 
     dashboard.registerTab('videos', {
         // The retry button of the dashboard calls this function again for the whole tab.
         load: function (panel) {
-            return loadVisualizacionVideos(panel);
+            return Promise.all([
+                loadVisualizacionVideos(panel),
+                loadInteraccionVideos(panel)
+            ]).then(function (results) {
+                return results.some(Boolean);
+            });
         }
     });
 })(window, document);
