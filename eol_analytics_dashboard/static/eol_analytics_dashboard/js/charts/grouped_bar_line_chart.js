@@ -30,6 +30,7 @@
  *     options.barLegend    legend text of the bars (default: gettext('Estudiantes que vieron el video'))
  *     options.lineLegend   legend text of the line (default: gettext('Promedio de interacciones'))
  *     options.curve        D3 curve factory for the line (default d3.curveMonotoneX)
+ *     options.lineHeadroom the right axis goes up to the highest value times this factor (default 1.05)
  *     options.tooltip      optional { show(event, html), move(event), hide() }
  *     options.ariaLabel    accessible description
  *     options.colors       partial override: bar, line, grid, axis, border. Any CSS color.
@@ -58,6 +59,7 @@
         barLegend: null,
         lineLegend: null,
         curve: null,
+        lineHeadroom: 1.05,
         tooltip: null,
         ariaLabel: null,
         colors: {}
@@ -265,7 +267,11 @@
 
         var yBars = d3.scaleLinear().domain([0, 100]).range([height, 0]);
         var maxInteractions = d3.max(items, function (item) { return item.interactionAverage; });
-        var yLine = d3.scaleLinear().domain([0, maxInteractions > 0 ? maxInteractions : 1]).nice().range([height, 0]);
+        // Right axis: from 0 to the highest value + 5% (options.lineHeadroom), so the highest point
+        // does not touch the top of the chart. No .nice(): it could round the top up to a farther value.
+        var yLine = d3.scaleLinear()
+            .domain([0, (maxInteractions > 0 ? maxInteractions : 1) * options.lineHeadroom])
+            .range([height, 0]);
 
         var svg = d3.select(container).append('svg')
             .attr('width', width + margin.left + margin.right)
