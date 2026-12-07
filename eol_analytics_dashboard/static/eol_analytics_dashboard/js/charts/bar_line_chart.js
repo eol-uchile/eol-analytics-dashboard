@@ -23,6 +23,9 @@
  *     options.lineLabel    right axis title (translated), e.g. gettext('Porcentaje de participación semanal')
  *     options.valueFormat  function(hours) -> text for the tooltip (default: one decimal + " h")
  *     options.tooltip      optional { show(event, html), move(event), hide() }
+ *     options.barLegend    legend text of the bars (default: gettext('Mediana de dedicación semanal'))
+ *     options.lineLegend   legend text of the line (default: gettext('Porcentaje de participación semanal'))
+ *     options.curve        D3 curve factory for the line (default d3.curveMonotoneX)
  *     options.ariaLabel    accessible description
  *     options.colors       partial override: bar, line, grid, axis. Any CSS color, variables included.
  *   defaultColors          the default colors; change them to restyle every chart at once
@@ -49,6 +52,9 @@
         valueFormat: null,
         tooltip: null,
         ariaLabel: null,
+        barLegend: null,
+        lineLegend: null,
+        curve: null,
         colors: {}
     };
 
@@ -221,7 +227,12 @@
 
         // Line: participation percentage (drawn over the bars)
         chart.append('path').datum(items)
-            .attr('d', d3.line().x(cx).y(function (item) { return yLine(item.percentage); }))
+            .attr('d', d3.line()
+                .x(cx)
+                .y(function (item) { return yLine(item.percentage); })
+                // Smoothed line. curveMonotoneX never overshoots between points, so the line
+                // does not go below 0% or above 100% (d3.curveBasis / curveCardinal could).
+                .curve(options.curve || d3.curveMonotoneX))
             .style('fill', 'none').style('stroke', colors.line).style('stroke-width', 2.5);
 
         chart.selectAll('.pct-dot')
@@ -253,6 +264,39 @@
             .on('mouseover touchstart', function (event, item) { tooltip.show(event, tooltipHtml(item)); })
             .on('mousemove touchmove', function (event) { tooltip.move(event); })
             .on('mouseout touchend', function () { tooltip.hide(); });
+
+        /*
+         * Legend. Each series has its own SHAPE besides its color, so it can be told apart without
+         * seeing colors (color blindness): bars = square, line = line with a dot.
+         * It goes below the chart, centered in the visible width (it stays put when the chart
+         * scrolls horizontally).
+         */
+        var legend = d3.select(container).append('div')
+            .attr('class', 'chart-legend')
+            .style('position', 'sticky')
+            .style('left', '0')
+            .style('box-sizing', 'border-box')
+            .style('width', parentWidth + 'px')
+            .style('display', 'flex')
+            .style('justify-content', 'center')
+            .style('flex-wrap', 'wrap')
+            .style('gap', '8px 24px')
+            .style('align-items', 'center')
+            .style('padding', '4px 0 0')
+            .style('font-size', '12px')
+            .style('color', '#333');
+
+        var barItem = legend.append('span').style('display', 'inline-flex').style('align-items', 'center').style('gap', '6px');
+        barItem.append('svg').attr('width', 14).attr('height', 14).attr('aria-hidden', 'true')
+            .append('rect').attr('width', 14).attr('height', 14).style('fill', colors.bar);
+        barItem.append('span').text(options.barLegend || gettext('Mediana de dedicación semanal'));
+
+        var lineItem = legend.append('span').style('display', 'inline-flex').style('align-items', 'center').style('gap', '6px');
+        var lineIcon = lineItem.append('svg').attr('width', 28).attr('height', 14).attr('aria-hidden', 'true');
+        lineIcon.append('line').attr('x1', 0).attr('x2', 28).attr('y1', 7).attr('y2', 7)
+            .style('stroke', colors.line).style('stroke-width', 2.5);
+        lineIcon.append('circle').attr('cx', 14).attr('cy', 7).attr('r', 4).style('fill', colors.line);
+        lineItem.append('span').text(options.lineLegend || gettext('Porcentaje de participación semanal'));
     }
 
     function bindResize(container, redraw) {
