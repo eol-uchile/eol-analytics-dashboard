@@ -1,7 +1,7 @@
 /*
  * Tab "Monitoreo general".
  *
- * Both charts compare the highest whisker (maximum) with the median of each week, drawn as lines by
+ * Both charts draw the median of each week as a line with an error band (first to third quartile), by
  * EOLLineChart (js/charts/line_area_chart.js). This file has its own loader, so it does not depend
  * on the box plot loader of analytics_dashboard.js: it only needs EOLDashboard.registerTab.
  *
@@ -22,15 +22,15 @@
     // Style of each chart. Colors accept any CSS color, including the predefined dashboard variables
     // (the value after the comma is the fallback when the variable is not defined).
     var COMPLETITUD_CHART = {
-        colors: { line: 'var(--tu-green, #00a676)', median: 'var(--media-dark, #5d5d5d)' },
+        colors: { line: 'var(--tu-green, #00a676)' },
         yMax: 100,          // the values are percentages
-        showArea: true,
+        showBand: true,
         valueFormat: function (value) { return value.toFixed(1) + '%'; }
     };
 
     var TIEMPO_CHART = {
-        colors: { line: 'var(--tu-blue, #087db2)', median: 'var(--media-dark, #5d5d5d)' },
-        showArea: true,
+        colors: { line: 'var(--tu-blue, #087db2)' },
+        showBand: true,
         valueFormat: function (value) { return value.toFixed(1) + ' h'; }
     };
 

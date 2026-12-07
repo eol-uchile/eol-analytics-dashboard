@@ -1,28 +1,32 @@
 /*
  * line_area_chart.js
  *
- * Reusable line-and-area chart by week (D3 v7), styled like the dashboard "Completitud" chart.
- * It compares two series taken from the box plot items: the highest whisker (maximum) as a solid
- * line with dots, and the median as a dashed line.
+ * Reusable line chart with an error band by week (D3 v7), styled like the dashboard "Completitud" chart.
+ * It takes the box plot items of each week and draws:
+ *   - the median as a solid line with a dot per week, and
+ *   - a band around it whose width goes from the first quartile to the third quartile.
  * It only draws. It does not fetch data or manage loading states: see chart_data_source.js.
  *
  * Input items (one point per item, in the order given):
- *   { label, median, maximum }      (any other field of the item is ignored)
+ *   { label, firstQuartile, median, thirdQuartile }   (any other field of the item is ignored)
  *
  * Public API (window.EOLLineChart):
  *   render(d3, container, items, options)
  *     options.plotHeight   height of the plot area in px, without margins (default 180)
  *     options.minStep      minimum px per week; the chart scrolls horizontally when needed (default 80)
- *     options.yLabel       y axis title; pass it already translated, e.g. gettext('AVANCE (%)')
- *     options.yMax         fixed top of the y axis (default: highest value + 15%)
- *     options.showArea     fill the area under both lines (default true)
+ *     options.yLabel       y axis title; pass it already translated, e.g. gettext('Completitud acumulada')
+ *     options.yMax         fixed top of the y axis (default: highest third quartile + 15%)
+ *     options.showBand     draw the first-to-third quartile band (default true)
+ *     options.curve        D3 curve factory for the line and the band (default d3.curveLinear),
+ *                          e.g. d3.curveMonotoneX for a smooth line
  *     options.valueFormat  function(value) -> text, used in the tooltip (default: one decimal)
  *     options.tooltip      optional { show(event, html), move(event), hide() }, e.g. the dashboard
  *                          helpers showTooltip / moveTooltip / hideTooltip. By default a .d3-tooltip
  *                          element is created.
  *     options.ariaLabel    accessible description; defaults to a translated generic text
- *     options.colors       partial override of the colors: line, median, grid, axis.
+ *     options.colors       partial override of the colors: line, band, grid, axis.
  *                          Any CSS color works, including variables such as 'var(--tu-green)'.
+ *                          "band" defaults to the color of the line.
  *   defaultColors          the default colors; change them to restyle every chart at once
  *
  * i18n: user-facing texts go through gettext(). The msgid is in Spanish; the translation comes
@@ -34,8 +38,8 @@
     var TOOLTIP_ID = 'eol-line-chart-tooltip';
 
     var defaultColors = {
-        line: 'var(--tu-green, #00a676)',       // highest whisker: line, dots and area
-        median: 'var(--media-dark, #5d5d5d)',   // median: dashed line and area
+        line: 'var(--tu-green, #00a676)',       // median: line and dots
+        band: null,                             // quartile band; null = same color as the line
         grid: '#eef2f5',
         axis: '#666666'                         // y axis title
     };
@@ -45,7 +49,8 @@
         minStep: 80,
         yLabel: '',
         yMax: null,
-        showArea: true,
+        showBand: true,
+        curve: null,
         valueFormat: null,
         tooltip: null,
         ariaLabel: null,
@@ -126,7 +131,7 @@
 
         var maxValue = options.yMax !== null && options.yMax !== undefined
             ? options.yMax
-            : d3.max(items, function (item) { return Math.max(item.maximum, item.median); }) * 1.15;
+            : d3.max(items, function (item) { return Math.max(item.thirdQuartile, item.median); }) * 1.15;
         if (!(maxValue > 0)) { maxValue = 1; }
 
         var y = d3.scaleLinear().domain([0, maxValue]).nice().range([height, 0]);
@@ -168,54 +173,47 @@
                 .text(options.yLabel);
         }
 
-        /* --- Series: each one is a line (and an area) built from one field of the items --- */
+        /* --- Series: the quartile band (behind) and the median line with a dot per week --- */
+
+        var curve = options.curve || d3.curveLinear;
+        var bandColor = colors.band || colors.line;
 
         function px(item) { return x(String(item.label)); }
 
-        function areaOf(key) {
-            return d3.area().x(px).y0(height).y1(function (item) { return y(item[key]); });
-        }
-
-        function lineOf(key) {
-            return d3.line().x(px).y(function (item) { return y(item[key]); });
-        }
-
-        // Areas first, so the lines and dots stay on top.
-        if (options.showArea) {
+        // Band: between the first and the third quartile
+        if (options.showBand) {
             chart.append('path').datum(items)
-                .attr('d', areaOf('median'))
-                .style('fill', colors.median).style('fill-opacity', 0.15).style('pointer-events', 'none');
-
-            chart.append('path').datum(items)
-                .attr('d', areaOf('maximum'))
-                .style('fill', colors.line).style('fill-opacity', 0.15).style('pointer-events', 'none');
+                .attr('d', d3.area()
+                    .x(px)
+                    .y0(function (item) { return y(item.firstQuartile); })
+                    .y1(function (item) { return y(item.thirdQuartile); })
+                    .curve(curve))
+                .style('fill', bandColor).style('fill-opacity', 0.25).style('pointer-events', 'none');
         }
 
-        // Median: dashed line
+        // Median: solid line with a dot per week
         chart.append('path').datum(items)
-            .attr('d', lineOf('median'))
-            .style('fill', 'none').style('stroke', colors.median)
-            .style('stroke-width', 2).style('stroke-dasharray', '5,5');
-
-        // Highest whisker: solid line with a dot per week
-        chart.append('path').datum(items)
-            .attr('d', lineOf('maximum'))
+            .attr('d', d3.line()
+                .x(px)
+                .y(function (item) { return y(item.median); })
+                .curve(curve))
             .style('fill', 'none').style('stroke', colors.line).style('stroke-width', 3);
 
-        chart.selectAll('.max-dot')
+        chart.selectAll('.median-dot')
             .data(items)
             .enter().append('circle')
-            .attr('class', 'max-dot')
+            .attr('class', 'median-dot')
             .attr('cx', px)
-            .attr('cy', function (item) { return y(item.maximum); })
+            .attr('cy', function (item) { return y(item.median); })
             .attr('r', 6)
             .style('fill', colors.line);
 
-        // Invisible column per week, on top, so hovering anywhere in it shows both values.
+        // Invisible column per week, on top, so hovering anywhere in it shows the values.
         function tooltipHtml(item) {
             return '<strong>' + escapeHtml(item.label) + '</strong><br>' +
-                interpolate(gettext('Máximo: %(value)s'), { value: formatValue(item.maximum) }) + '<br>' +
-                interpolate(gettext('Mediana: %(value)s'), { value: formatValue(item.median) });
+                interpolate(gettext('Tercer cuartil: %(value)s'), { value: formatValue(item.thirdQuartile) }) + '<br>' +
+                interpolate(gettext('Mediana: %(value)s'), { value: formatValue(item.median) }) + '<br>' +
+                interpolate(gettext('Primer cuartil: %(value)s'), { value: formatValue(item.firstQuartile) });
         }
 
         var columnWidth = Math.max(x.step(), 1);
