@@ -28,6 +28,7 @@ from .fetch_metrics import (
     get_api_sequential_dedication,
     get_api_video_visualization,
     get_api_video_interaction,
+    get_api_grades_data,
     check_api_availability
 )
 
@@ -64,6 +65,7 @@ class EolAnalyticsDashboardFragmentView(EdxFragmentView):
             weekly_engagement_data = get_api_weekly_engagement(course_id)
             section_dedication_data = get_api_section_dedication(course_id)
             sequential_dedication_data = get_api_sequential_dedication(course_id)
+            subsection_grades_data = get_api_grades_data(course_id)
             video_visualization_data = get_api_video_visualization(course_id)
             video_interaction_data = get_api_video_interaction(course_id)
 
@@ -78,6 +80,7 @@ class EolAnalyticsDashboardFragmentView(EdxFragmentView):
             "weekly_dedication_data": weekly_dedication_data,
             "weekly_engagement_data": weekly_engagement_data,
             "section_dedication_data": section_dedication_data,
+            "subsection_grades_data": subsection_grades_data,
             "sequential_dedication_data": sequential_dedication_data,
             "video_visualization_data": video_visualization_data,
             "video_interaction_data": video_interaction_data,
