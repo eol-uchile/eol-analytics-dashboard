@@ -60,6 +60,25 @@
     text-shadow: none;
 }
 
+
+.eol-tabs .eol-tab-btn:hover:not(:disabled),
+.eol-tabs .eol-tab-btn:focus:not(:disabled),
+.eol-tabs .eol-tab-btn:active:not(:disabled) {
+    border-bottom-color: var(--primary-color, var(--analytics-primary-color));
+    color: var(--primary-color, var(--analytics-primary-color));
+    background: transparent none;
+    box-shadow: none !important;
+    text-shadow: none;
+}
+
+.eol-tabs .eol-tab-btn.active:not(:disabled),
+.eol-tabs .eol-tab-btn.active:hover:not(:disabled),
+.eol-tabs .eol-tab-btn.active:focus:not(:disabled),
+.eol-tabs .eol-tab-btn.active:active:not(:disabled) {
+    border-bottom-color: var(--primary-color, var(--analytics-primary-color));
+    color: var(--primary-color, var(--analytics-primary-color));
+}
+
 .eol-tab-btn:focus-visible {
     outline: 2px solid var(--primary-color, var(--analytics-primary-color));
     outline-offset: 2px;

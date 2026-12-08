@@ -9,6 +9,8 @@
  *  - calificaciones_subseccion: bars (average grade) + line (response rate) by subsection, drawn by
  *    EOLSubsectionBarLine (js/charts/subsection_bar_line_chart.js) with the loader of this file
  *    (independent of the box plot loader). Key "subsectionGradesData" of the same block.
+ *
+ * The select "Filtrar por módulo" (js/filters/chapter_filter.js) filters the three charts by chapter.
  */
 (function (window, document) {
     'use strict';
@@ -48,6 +50,50 @@
         return isReady() ? Promise.resolve() : loadScript(src);
     }
 
+    // Current filter. An empty chapter means all the modules.
+    var filters = { chapter: '' };
+    var filtersBound = false;
+
+    function applyFilters(data) {
+        return window.EOLFilters ? window.EOLFilters.byChapter(data, filters.chapter) : data;
+    }
+
+    function readConfig() {
+        var node = document.getElementById(CONFIG_ID);
+        try {
+            return node ? (JSON.parse(node.textContent) || {}) : {};
+        } catch (error) {
+            return {};
+        }
+    }
+
+    // Fills the select once and redraws the charts when it changes. A failure here must not
+    // stop the charts, they are drawn without filter.
+    function setupFilters(panel) {
+        var select = panel.querySelector('#filter-module');
+        var node = document.getElementById(CONFIG_ID);
+        if (!select || filtersBound) { return Promise.resolve(); }
+
+        return ensure(node && node.getAttribute('data-filters-src'), function () { return !!window.EOLFilters; })
+            .then(function () {
+                var config = readConfig();
+                var allLabel = select.getAttribute('data-all-label') || gettext('Todos');
+                window.EOLFilters.fillSelect(select, window.EOLFilters.chapterOptions([
+                    config.sectionDedicationData,
+                    config.subsectionDedicationData,
+                    config.subsectionGradesData
+                ]), allLabel, filters.chapter);
+                select.addEventListener('change', function () {
+                    filters.chapter = select.value;
+                    drawCharts(panel);
+                });
+                filtersBound = true;
+            })
+            .catch(function (error) {
+                console.error('[activity_per_module] Could not set up the filter', error);
+            });
+    }
+
     function setState(wrapper, state) {
         if (!wrapper) { return; }
         wrapper.setAttribute('data-state', state);
@@ -74,7 +120,7 @@
             ensure(node && node.getAttribute('data-subsection-bar-line-chart-src'),
                 function () { return !!window.EOLSubsectionBarLine; })
         ]).then(function () {
-            var items = window.EOLSubsectionBarLine.parseChapters(config.subsectionGradesData);
+            var items = window.EOLSubsectionBarLine.parseChapters(applyFilters(config.subsectionGradesData));
             if (!items.length) {
                 setState(wrapper, 'empty');
                 return false;
@@ -93,26 +139,32 @@
         });
     }
 
+    function drawCharts(panel) {
+        return Promise.all([
+            dashboard.loadBoxPlotChart(panel, {
+                configId: CONFIG_ID,
+                chartId: 'dedicacion-seccion',
+                configKey: 'sectionDedicationData',
+                filterData: applyFilters,
+                yLabel: function () { return gettext('Horas de dedicación por sección'); }
+            }),
+            dashboard.loadBoxPlotChart(panel, {
+                configId: CONFIG_ID,
+                chartId: 'dedicacion-subseccion',
+                configKey: 'subsectionDedicationData',
+                filterData: applyFilters,
+                yLabel: function () { return gettext('Minutos de dedicación por subsección'); }
+            }),
+            loadCalificacionesSubseccion(panel)
+        ]).then(function (results) {
+            return results.some(Boolean);
+        });
+    }
+
     dashboard.registerTab('activity_per_module', {
         // The retry button of the dashboard calls this function again for the whole tab.
         load: function (panel) {
-            return Promise.all([
-                dashboard.loadBoxPlotChart(panel, {
-                    configId: 'activity_per_module_config',
-                    chartId: 'dedicacion-seccion',
-                    configKey: 'sectionDedicationData',
-                    yLabel: function () { return gettext('Horas de dedicación por sección'); }
-                }),
-                dashboard.loadBoxPlotChart(panel, {
-                    configId: 'activity_per_module_config',
-                    chartId: 'dedicacion-subseccion',
-                    configKey: 'subsectionDedicationData',
-                    yLabel: function () { return gettext('Minutos de dedicación por subsección'); }
-                }),
-                loadCalificacionesSubseccion(panel)
-            ]).then(function (results) {
-                return results.some(Boolean);
-            });
+            return setupFilters(panel).then(function () { return drawCharts(panel); });
         }
     });
 })(window, document);

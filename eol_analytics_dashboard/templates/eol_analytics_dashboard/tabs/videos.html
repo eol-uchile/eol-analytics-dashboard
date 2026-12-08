@@ -9,6 +9,8 @@
     ## It comes from the Django view context: video_visualization_data
     videos_config = {
         'videoViewsData': context.get('video_visualization_data', None),
+        ## Data for "Interacción con los videos" ({"chapters": {...}} with view_percentage and
+        ## interaction_average in each chart_data): video_interaction_data
         'videoInteractionData': context.get('video_interaction_data', None),
     }
 %>
@@ -16,11 +18,28 @@
 ## because static.url() must be used as an expression (${...}), not inside a python block.
 <script type="application/json" id="videos_config"
         data-d3-src="https://cdn.jsdelivr.net/npm/d3@7.9/dist/d3.min.js"
+        data-filters-src="${static.url('eol_analytics_dashboard/js/filters/chapter_filter.js')}"
         data-grouped-box-plot-src="${static.url('eol_analytics_dashboard/js/charts/grouped_box_plot_chart.js')}"
         data-grouped-bar-line-chart-src="${static.url('eol_analytics_dashboard/js/charts/grouped_bar_line_chart.js')}">${videos_config | n, dump_js_escaped_json}</script>
 <header class="tab-header">
     <h2 class="tab-title">${_('Videos')}</h2>
 </header>
+
+<%doc> Filters by section and subsection: filled by js/tabs/videos.js, they apply to both charts. </%doc>
+<div class="eol-filters">
+    <div class="eol-filter">
+        <label for="filter-section">${_('Seleccione sección')}</label>
+        <select id="filter-section" data-all-label="${_('Todos')}">
+            <option value="">${_('Todos')}</option>
+        </select>
+    </div>
+    <div class="eol-filter">
+        <label for="filter-subsection">${_('Seleccione subsección')}</label>
+        <select id="filter-subsection" data-all-label="${_('Todos')}">
+            <option value="">${_('Todos')}</option>
+        </select>
+    </div>
+</div>
 
 <div class="srl-charts-wrapper">
 

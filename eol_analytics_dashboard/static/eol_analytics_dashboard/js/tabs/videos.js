@@ -8,6 +8,9 @@
  *  - interaccion_videos: bars (students who watched) + line (average interactions), same header by
  *    chapter and sequential, drawn by EOLGroupedBarLine (js/charts/grouped_bar_line_chart.js).
  *    Key "videoInteractionData" of the same JSON block.
+ *
+ * The selects "Seleccione sección" and "Seleccione subsección" (js/filters/chapter_filter.js) filter
+ * both charts. The subsection list only shows the subsections of the selected section.
  */
 (function (window, document) {
     'use strict';
@@ -48,6 +51,64 @@
         return isReady() ? Promise.resolve() : loadScript(src);
     }
 
+    // Current filters. Empty means all.
+    var filters = { chapter: '', sequential: '' };
+    var filtersBound = false;
+
+    function applyFilters(data) {
+        var F = window.EOLFilters;
+        if (!F) { return data; }
+        return F.bySequential(F.byChapter(data, filters.chapter), filters.sequential);
+    }
+
+    function readConfig() {
+        var node = document.getElementById(CONFIG_ID);
+        try {
+            return node ? (JSON.parse(node.textContent) || {}) : {};
+        } catch (error) {
+            return {};
+        }
+    }
+
+    // Fills the selects once. A failure here must not stop the charts, they are drawn without filter.
+    function setupFilters(panel) {
+        var chapterSelect = panel.querySelector('#filter-section');
+        var sequentialSelect = panel.querySelector('#filter-subsection');
+        var node = document.getElementById(CONFIG_ID);
+        if (!chapterSelect || !sequentialSelect || filtersBound) { return Promise.resolve(); }
+
+        return ensure(node && node.getAttribute('data-filters-src'), function () { return !!window.EOLFilters; })
+            .then(function () {
+                var F = window.EOLFilters;
+                var config = readConfig();
+                var sources = [config.videoViewsData, config.videoInteractionData];
+                var allLabel = chapterSelect.getAttribute('data-all-label') || gettext('Todos');
+
+                function fillSequentials() {
+                    F.fillSelect(sequentialSelect, F.sequentialOptions(sources, filters.chapter),
+                        allLabel, filters.sequential);
+                }
+
+                F.fillSelect(chapterSelect, F.chapterOptions(sources), allLabel, filters.chapter);
+                fillSequentials();
+
+                chapterSelect.addEventListener('change', function () {
+                    filters.chapter = chapterSelect.value;
+                    filters.sequential = '';   // the subsection list depends on the section
+                    fillSequentials();
+                    drawCharts(panel);
+                });
+                sequentialSelect.addEventListener('change', function () {
+                    filters.sequential = sequentialSelect.value;
+                    drawCharts(panel);
+                });
+                filtersBound = true;
+            })
+            .catch(function (error) {
+                console.error('[videos] Could not set up the filters', error);
+            });
+    }
+
     function setState(wrapper, state) {
         if (!wrapper) { return; }
         wrapper.setAttribute('data-state', state);
@@ -79,7 +140,7 @@
             ensure(node && node.getAttribute(spec.scriptAttr), function () { return !!window[spec.globalName]; })
         ]).then(function () {
             var chart = window[spec.globalName];
-            var items = chart.parseChapters(config[spec.configKey]);
+            var items = chart.parseChapters(applyFilters(config[spec.configKey]));
             if (!items.length) {
                 setState(wrapper, 'empty');
                 return false;
@@ -126,15 +187,19 @@
         });
     }
 
+    function drawCharts(panel) {
+        return Promise.all([
+            loadVisualizacionVideos(panel),
+            loadInteraccionVideos(panel)
+        ]).then(function (results) {
+            return results.some(Boolean);
+        });
+    }
+
     dashboard.registerTab('videos', {
         // The retry button of the dashboard calls this function again for the whole tab.
         load: function (panel) {
-            return Promise.all([
-                loadVisualizacionVideos(panel),
-                loadInteraccionVideos(panel)
-            ]).then(function (results) {
-                return results.some(Boolean);
-            });
+            return setupFilters(panel).then(function () { return drawCharts(panel); });
         }
     });
 })(window, document);

@@ -73,9 +73,16 @@
             if (!hasSequentials) { return data.chapters; }
 
             var rows = [];
-            data.chapters.forEach(function (chapter) {
+            data.chapters.forEach(function (chapter, chapterIndex) {
+                // The chapter position goes first when sorting, so the sequential
+                // numbers (which may restart in every chapter) never mix chapters.
+                var chapterOrder = Number(chapter.chapter_number);
+                if (!isFinite(chapterOrder)) { chapterOrder = chapterIndex; }
                 (chapter.sequentials || []).forEach(function (sequential) {
-                    rows.push(Object.assign({ group: chapter.chapter_name }, sequential));
+                    rows.push(Object.assign(
+                        { group: chapter.chapter_name, chapterOrder: chapterOrder },
+                        sequential
+                    ));
                 });
             });
             return rows;
@@ -113,6 +120,7 @@
                 label: label,
                 group: week.group,
                 order: isFinite(order) ? order : index,
+                chapterOrder: week.chapterOrder !== undefined ? week.chapterOrder : 0,
                 minimum: Number(stats.minimum),
                 firstQuartile: Number(stats.first_quartile),
                 median: Number(stats.median),
@@ -120,6 +128,8 @@
                 maximum: Number(stats.maximum)
             };
         }).sort(function (a, b) {
+            // First by chapter (only set for subsections), then by the item number.
+            if (a.chapterOrder !== b.chapterOrder) { return a.chapterOrder - b.chapterOrder; }
             return a.order - b.order;
         });
     }

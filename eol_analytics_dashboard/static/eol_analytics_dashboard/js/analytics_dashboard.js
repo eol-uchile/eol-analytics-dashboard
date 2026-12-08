@@ -221,6 +221,8 @@
      *   options.chartId    chart id used by _chart_body.html (e.g. 'dedicacion-semanal')
      *   options.configKey  key of the config block that holds the chart data ({ "weeks": [...] })
      *   options.yLabel     function returning the translated y axis title
+     *   options.chartOptions  extra options for EOLBoxPlot.render, e.g. { labelLines: 2, labelRotation: -90 }
+     *   options.filterData    optional function(data) -> data, applied before drawing (tab filters)
      *
      * The config block must carry the script URLs as attributes: data-d3-src,
      * data-chart-data-src and data-box-plot-src.
@@ -250,7 +252,8 @@
             ensure(node && node.getAttribute('data-box-plot-src'), function () { return !!window.EOLBoxPlot; })
         ]).then(function () {
             // The data already comes from the view, so it is used as it is ({ "weeks": [...] }).
-            return config[options.configKey] || null;
+            var data = config[options.configKey] || null;
+            return typeof options.filterData === 'function' ? options.filterData(data) : data;
         }).then(function (data) {
             var items = window.EOLChartData.getCourseWeeks(data, config.courseId);
             if (!items.length) {
@@ -260,7 +263,8 @@
 
             // Mark it ready before drawing, so the container is visible and has a width.
             setWrapperState(wrapper, 'ready');
-            window.EOLBoxPlot.render(window.d3, container, items, { yLabel: options.yLabel() });
+            window.EOLBoxPlot.render(window.d3, container, items,
+                Object.assign({ yLabel: options.yLabel() }, options.chartOptions));
             return true;
         }).catch(function (error) {
             console.error('[EOLDashboard] Could not show "' + options.chartId + '"', error);
