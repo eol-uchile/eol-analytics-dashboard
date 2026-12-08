@@ -6,9 +6,11 @@
  *    #activity_per_module_config rendered by activity_per_module.html.
  *  - dedicacion_subseccion: box plot by subsection (the label is the sequential name), same loader.
  *    Key "subsectionDedicationData" of the same block.
- *  - calificaciones_subseccion: no data yet, so it is left in the "empty" state.
+ *  - calificaciones_subseccion: bars (average grade) + line (response rate) by subsection, drawn by
+ *    EOLSubsectionBarLine (js/charts/subsection_bar_line_chart.js) with the loader of this file
+ *    (independent of the box plot loader). Key "subsectionGradesData" of the same block.
  */
-(function (window) {
+(function (window, document) {
     'use strict';
 
     var dashboard = window.EOLDashboard;
@@ -19,15 +21,76 @@
         return typeof window.gettext === 'function' ? window.gettext(msgid) : msgid;
     }
 
-    // Leaves a chart in the "empty" state ("Los datos de este gráfico aún no están disponibles.").
-    // Replace it with the real loader when the grades data exists.
-    function showEmpty(panel, chartId) {
-        var wrapper = panel.querySelector('#' + chartId + '-chart-wrapper');
-        if (wrapper) {
-            wrapper.setAttribute('data-state', 'empty');
-            wrapper.setAttribute('aria-busy', 'false');
+    /* ---------- Calificaciones por subsección: own loader (independent of the box plot loader) ---------- */
+
+    var CONFIG_ID = 'activity_per_module_config';
+    var scripts = {};
+
+    function loadScript(src) {
+        if (!src) { return Promise.reject(new Error('Missing script URL in #' + CONFIG_ID)); }
+        if (!scripts[src]) {
+            scripts[src] = new Promise(function (resolve, reject) {
+                var el = document.createElement('script');
+                el.src = src;
+                el.async = true;
+                el.onload = resolve;
+                el.onerror = function () {
+                    delete scripts[src];
+                    reject(new Error('Could not load ' + src));
+                };
+                document.head.appendChild(el);
+            });
         }
-        return false;
+        return scripts[src];
+    }
+
+    function ensure(src, isReady) {
+        return isReady() ? Promise.resolve() : loadScript(src);
+    }
+
+    function setState(wrapper, state) {
+        if (!wrapper) { return; }
+        wrapper.setAttribute('data-state', state);
+        wrapper.setAttribute('aria-busy', state === 'loading' ? 'true' : 'false');
+    }
+
+    // Resolves true when the chart was drawn.
+    function loadCalificacionesSubseccion(panel) {
+        var wrapper = panel.querySelector('#calificaciones-subseccion-chart-wrapper');
+        var container = panel.querySelector('#calificaciones-subseccion-chart');
+        var node = document.getElementById(CONFIG_ID);
+        var config = {};
+
+        setState(wrapper, 'loading');
+
+        try {
+            config = node ? (JSON.parse(node.textContent) || {}) : {};
+        } catch (error) {
+            console.error('[activity_per_module] Invalid config block "' + CONFIG_ID + '"', error);
+        }
+
+        return Promise.all([
+            ensure(node && node.getAttribute('data-d3-src'), function () { return !!window.d3; }),
+            ensure(node && node.getAttribute('data-subsection-bar-line-chart-src'),
+                function () { return !!window.EOLSubsectionBarLine; })
+        ]).then(function () {
+            var items = window.EOLSubsectionBarLine.parseChapters(config.subsectionGradesData);
+            if (!items.length) {
+                setState(wrapper, 'empty');
+                return false;
+            }
+            // Mark it ready before drawing, so the container is visible and has a width.
+            setState(wrapper, 'ready');
+            window.EOLSubsectionBarLine.render(window.d3, container, items, {
+                barLabel: gettext('Promedio de calificación'),
+                lineLabel: gettext('Tasa de respuesta')
+            });
+            return true;
+        }).catch(function (error) {
+            console.error('[activity_per_module] Could not show "calificaciones-subseccion"', error);
+            setState(wrapper, 'error');
+            return false;
+        });
     }
 
     dashboard.registerTab('activity_per_module', {
@@ -46,10 +109,10 @@
                     configKey: 'subsectionDedicationData',
                     yLabel: function () { return gettext('Minutos de dedicación por subsección'); }
                 }),
-                showEmpty(panel, 'calificaciones-subseccion')
+                loadCalificacionesSubseccion(panel)
             ]).then(function (results) {
                 return results.some(Boolean);
             });
         }
     });
-})(window);
+})(window, document);
