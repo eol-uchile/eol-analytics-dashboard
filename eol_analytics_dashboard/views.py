@@ -9,6 +9,7 @@ from django.conf import settings
 from django.http import Http404
 from django.template.loader import render_to_string
 from django.urls import reverse
+from django.utils.translation import ugettext as _
 
 # Edx dependencies
 from lms.djangoapps.courseware.access import has_access
@@ -27,7 +28,6 @@ from .fetch_metrics import (
     get_api_section_dedication,
     get_api_sequential_dedication,
     get_api_video_visualization,
-    get_api_video_interaction,
     get_api_grades_data,
     check_api_availability
 )
@@ -48,6 +48,9 @@ class EolAnalyticsDashboardFragmentView(EdxFragmentView):
 
         html = render_to_string('eol_analytics_dashboard/analytics_dashboard_fragment.html', context)
         return Fragment(html)
+    
+    def standalone_page_title(self, request, fragment, **kwargs):
+        return _('Panel de Analíticas')
 
     def get_context(self, request, course_id, course, course_key):
         current_username = request.user.username
@@ -66,9 +69,8 @@ class EolAnalyticsDashboardFragmentView(EdxFragmentView):
             section_dedication_data = get_api_section_dedication(course_id)
             sequential_dedication_data = get_api_sequential_dedication(course_id)
             subsection_grades_data = get_api_grades_data(course_id)
+            # UseOnly one api fro two video chart data
             video_visualization_data = get_api_video_visualization(course_id)
-            video_interaction_data = get_api_video_interaction(course_id)
-
    
         context = {
             "course": course,
@@ -83,7 +85,7 @@ class EolAnalyticsDashboardFragmentView(EdxFragmentView):
             "subsection_grades_data": subsection_grades_data,
             "sequential_dedication_data": sequential_dedication_data,
             "video_visualization_data": video_visualization_data,
-            "video_interaction_data": video_interaction_data,
+            "video_interaction_data": video_visualization_data,
         }
 
         CHART_IDS = [
