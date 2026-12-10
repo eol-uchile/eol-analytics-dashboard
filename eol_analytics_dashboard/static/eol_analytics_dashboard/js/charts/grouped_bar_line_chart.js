@@ -31,6 +31,8 @@
  *     options.lineLegend   legend text of the line (default: gettext('Promedio de interacciones'))
  *     options.curve        D3 curve factory for the line (default d3.curveMonotoneX)
  *     options.lineHeadroom the right axis goes up to the highest value times this factor (default 1.05)
+ *     options.showNames    show the video names (block_name) below the plot (default true)
+ *     options.nameLength   max characters of a video name; longer names end with "..." (default 20)
  *     options.tooltip      optional { show(event, html), move(event), hide() }
  *     options.ariaLabel    accessible description
  *     options.colors       partial override: bar, line, grid, axis, border. Any CSS color.
@@ -60,6 +62,8 @@
         lineLegend: null,
         curve: null,
         lineHeadroom: 1.05,
+        showNames: true,
+        nameLength: 20,
         tooltip: null,
         ariaLabel: null,
         colors: {}
@@ -251,6 +255,17 @@
         container.innerHTML = '';
 
         var margin = { top: CHAPTER_ROW + SEQUENTIAL_ROW + 6, right: 70, bottom: 20, left: 70 };
+
+        // Video names (block_name) below the plot, vertical, cut after options.nameLength characters.
+        var names = options.showNames ? items.map(function (item) {
+            var name = String(item.block || '');
+            return name.length > options.nameLength ? name.substring(0, options.nameLength) + '...' : name;
+        }) : [];
+        var hasNames = names.some(Boolean);
+        var NAME_CHAR_WIDTH = 5.6;   // px per character at 11px
+        if (hasNames) {
+            margin.bottom += Math.ceil(d3.max(names, function (name) { return name.length; }) * NAME_CHAR_WIDTH) + 12;
+        }
         var parentWidth = (container.parentElement && container.parentElement.clientWidth) ||
             container.clientWidth || 800;
         var innerMin = parentWidth - margin.left - margin.right;
@@ -309,6 +324,22 @@
         plot.append('line')
             .attr('x1', 0).attr('x2', width).attr('y1', height).attr('y2', height)
             .attr('stroke', '#000');
+
+        // Video names under each box/bar (the full name is in the tooltip and in the native title).
+        if (hasNames) {
+            plot.append('g').attr('class', 'video-names')
+                .selectAll('text')
+                .data(items)
+                .enter().append('text')
+                .attr('transform', function (item) {
+                    return 'translate(' + (item.x + step / 2 + 4) + ',' + (height + 8) + ') rotate(-90)';
+                })
+                .attr('text-anchor', 'end')
+                .attr('fill', colors.axis)
+                .style('font-size', '11px')
+                .text(function (item, index) { return names[index]; })
+                .append('title').text(function (item) { return item.block; });
+        }
 
         // Axis titles
         if (options.barLabel) {
@@ -429,10 +460,11 @@
 
         // Tooltip; an invisible column spans the whole height of each video slot.
         function tooltipHtml(item) {
+            // Unit name in bold, then the video name (block_name) when there is one.
             var title = item.vertical || item.block;
-            var extra = item.block && item.block !== item.vertical && item.block !== 'Video'
-                ? ' (' + escapeHtml(item.block) + ')' : '';
-            return '<strong>' + escapeHtml(title) + '</strong>' + extra + '<br>' +
+            var video = item.block
+                ? interpolate(gettext('Video: %(value)s'), { value: escapeHtml(item.block) }) + '<br>' : '';
+            return '<strong>' + escapeHtml(title) + '</strong><br>' + video +
                 escapeHtml(item.chapter) + '<br>' + escapeHtml(item.sequential) + '<br>' +
                 interpolate(gettext('Estudiantes que vieron el video: %(value)s'),
                     { value: Math.round(item.viewPercentage) + '%' }) + '<br>' +
