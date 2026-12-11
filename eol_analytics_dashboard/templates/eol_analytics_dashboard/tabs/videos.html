@@ -12,6 +12,10 @@
         ## Data for "Interacción con los videos" ({"chapters": {...}} with view_percentage and
         ## interaction_average in each chart_data): video_interaction_data
         'videoInteractionData': context.get('video_interaction_data', None),
+        ## Data to link each video name to the course: <lms_base>/courses/<course_id>/jump_to/<block_id>
+        ## lms_base: LMS host (settings.LMS_BASE, with or without https://). course_id: the course id.
+        'lmsBase': context.get('lms_base', ''),
+        'courseId': context.get('course_id', ''),
     }
 %>
 ## JSON block read by js/tabs/videos.js. The script URLs go in data attributes

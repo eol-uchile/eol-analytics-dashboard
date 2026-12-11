@@ -32,6 +32,8 @@
  *     options.curve        D3 curve factory for the line (default d3.curveMonotoneX)
  *     options.lineHeadroom the right axis goes up to the highest value times this factor (default 1.05)
  *     options.showNames    show the video names (block_name) below the plot (default true)
+ *     options.lmsBase      LMS host (with or without https://) to build the link of each video name
+ *     options.courseId     course id used in the link: <lmsBase>/courses/<courseId>/jump_to/<block_id>
  *     options.nameLength   max characters of a video name; longer names end with "..." (default 20)
  *     options.tooltip      optional { show(event, html), move(event), hide() }
  *     options.ariaLabel    accessible description
@@ -48,6 +50,7 @@
     var defaultColors = {
         bar: 'var(--tu-blue, #087db2)',      // students who watched: bars
         line: 'var(--tu-pink, #e377a8)',     // average interactions: line and dots
+        link: 'var(--primary-color, #0075b4)',   // video names that are links
         grid: '#e6e6e6',
         axis: '#555555',
         border: '#c8c8c8'                    // borders of the header cells and separators between groups
@@ -63,6 +66,8 @@
         curve: null,
         lineHeadroom: 1.05,
         showNames: true,
+        lmsBase: '',
+        courseId: '',
         nameLength: 20,
         tooltip: null,
         ariaLabel: null,
@@ -122,6 +127,7 @@
                             sequential: sequential.sequential_name,
                             vertical: vertical.vertical_name,
                             block: block.block_name,
+                            blockId: block.block_id,
                             viewPercentage: Number(stats.view_percentage),
                             interactionAverage: Number(stats.interaction_average)
                         });
@@ -325,20 +331,39 @@
             .attr('x1', 0).attr('x2', width).attr('y1', height).attr('y2', height)
             .attr('stroke', '#000');
 
-        // Video names under each box/bar (the full name is in the tooltip and in the native title).
+        // Video names under each box/bar. With lmsBase + courseId + block_id each name is a link to the
+        // video in the course: <lmsBase>/courses/<courseId>/jump_to/<block_id>. The full name is in the
+        // tooltip and in the native title.
+        function videoUrl(item) {
+            var base = String(options.lmsBase || '').replace(/\/+$/, '');
+            if (!base || !options.courseId || !item.blockId) { return null; }
+            if (!/^https?:\/\//i.test(base)) { base = 'https://' + base; }   // LMS_BASE has no protocol
+            return base + '/courses/' + encodeURI(options.courseId) + '/jump_to/' + encodeURI(item.blockId);
+        }
+
         if (hasNames) {
-            plot.append('g').attr('class', 'video-names')
-                .selectAll('text')
-                .data(items)
-                .enter().append('text')
-                .attr('transform', function (item) {
-                    return 'translate(' + (item.x + step / 2 + 4) + ',' + (height + 8) + ') rotate(-90)';
-                })
-                .attr('text-anchor', 'end')
-                .attr('fill', colors.axis)
-                .style('font-size', '11px')
-                .text(function (item, index) { return names[index]; })
-                .append('title').text(function (item) { return item.block; });
+            var nameLayer = plot.append('g').attr('class', 'video-names');
+            items.forEach(function (item, index) {
+                var url = videoUrl(item);
+                var parent = nameLayer;
+                if (url) {
+                    parent = nameLayer.append('a')
+                        .attr('href', url)
+                        .attr('target', '_blank')
+                        .attr('rel', 'noopener noreferrer')
+                        .attr('aria-label', interpolate(gettext('Abrir el video "%(value)s" en una pestaña nueva'),
+                            { value: item.block }))
+                        .style('cursor', 'pointer');
+                }
+                var label = parent.append('text')
+                    .attr('transform', 'translate(' + (item.x + step / 2 + 4) + ',' + (height + 8) + ') rotate(-90)')
+                    .attr('text-anchor', 'end')
+                    .attr('fill', url ? colors.link : colors.axis)
+                    .style('font-size', '11px')
+                    .style('text-decoration', url ? 'underline' : 'none')   // not only color: it is a link
+                    .text(names[index]);
+                label.append('title').text(item.block);
+            });
         }
 
         // Axis titles

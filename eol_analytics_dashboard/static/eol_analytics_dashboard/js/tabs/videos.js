@@ -117,7 +117,7 @@
 
     /**
      * Draws one chart of the tab. Resolves true when it was drawn.
-     *   spec: { chartId, configKey, scriptAttr, globalName, draw(chart, items, container) }
+     *   spec: { chartId, configKey, scriptAttr, globalName, draw(chart, items, container, config) }
      *   scriptAttr: data attribute of the config block with the URL of the chart script
      *   globalName: global object exposed by that script (it must have parseChapters and render)
      */
@@ -147,7 +147,7 @@
             }
             // Mark it ready before drawing, so the container is visible and has a width.
             setState(wrapper, 'ready');
-            spec.draw(chart, items, container);
+            spec.draw(chart, items, container, config);
             return true;
         }).catch(function (error) {
             console.error('[videos] Could not show "' + spec.chartId + '"', error);
@@ -163,9 +163,11 @@
             configKey: 'videoViewsData',
             scriptAttr: 'data-grouped-box-plot-src',
             globalName: 'EOLGroupedBoxPlot',
-            draw: function (chart, items, container) {
+            draw: function (chart, items, container, config) {
                 chart.render(window.d3, container, items, {
-                    yLabel: gettext('Porcentaje de visualización del video')
+                    yLabel: gettext('Porcentaje de visualización del video'),
+                    lmsBase: config.lmsBase,
+                    courseId: config.courseId
                 });
             }
         });
@@ -178,10 +180,12 @@
             configKey: 'videoInteractionData',
             scriptAttr: 'data-grouped-bar-line-chart-src',
             globalName: 'EOLGroupedBarLine',
-            draw: function (chart, items, container) {
+            draw: function (chart, items, container, config) {
                 chart.render(window.d3, container, items, {
                     barLabel: gettext('Estudiantes que visualizaron el video'),
-                    lineLabel: gettext('Promedio de interacciones')
+                    lineLabel: gettext('Promedio de interacciones'),
+                    lmsBase: config.lmsBase,
+                    courseId: config.courseId
                 });
             }
         });

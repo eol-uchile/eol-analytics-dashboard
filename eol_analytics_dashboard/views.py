@@ -34,6 +34,9 @@ from .fetch_metrics import (
 
 logger = logging.getLogger(__name__)
 
+def get_lms_base_url():
+    return settings.LMS_ROOT_URL.rstrip('/')
+
 class EolAnalyticsDashboardFragmentView(EdxFragmentView):
     def render_to_fragment(self, request, course_id, **kwargs):
         course_key = CourseKey.from_string(course_id)
@@ -59,7 +62,9 @@ class EolAnalyticsDashboardFragmentView(EdxFragmentView):
         logger.info("EOL Analytics - username=%s", user_name)
 
         course_id = "course-v1:eol+VET-GU18-19+2026_1_1"
-        
+        lms_base = get_lms_base_url()
+
+
         api_availability = check_api_availability()
         if api_availability:
             general_data_cumulative_completion = get_api_cumulative_completion(course_id)
@@ -74,6 +79,7 @@ class EolAnalyticsDashboardFragmentView(EdxFragmentView):
    
         context = {
             "course": course,
+            "course_id":course_id,
             'page_url': reverse('analytics_dashboard_view', kwargs={'course_id': six.text_type(course_key)}),
             "content": None,
             "max_unit": None,
@@ -86,6 +92,7 @@ class EolAnalyticsDashboardFragmentView(EdxFragmentView):
             "sequential_dedication_data": sequential_dedication_data,
             "video_visualization_data": video_visualization_data,
             "video_interaction_data": video_visualization_data,
+            "lms_base":lms_base
         }
 
         CHART_IDS = [
