@@ -1,0 +1,72 @@
+## mako
+<%!
+    from django.utils.translation import ugettext as _
+    from openedx.core.djangolib.js_utils import dump_js_escaped_json
+%>
+<%namespace name='static' file='/static_content.html'/>
+<%
+    ## Data for the grouped box plot "Visualización de videos" ({"chapters": {...}}).
+    ## It comes from the Django view context: video_visualization_data
+    videos_config = {
+        'videoViewsData': context.get('video_visualization_data', None),
+        ## Data for "Interacción con los videos" ({"chapters": {...}} with view_percentage and
+        ## interaction_average in each chart_data): video_interaction_data
+        'videoInteractionData': context.get('video_interaction_data', None),
+        ## Data to link each video name to the course: <lms_base>/courses/<course_id>/jump_to/<block_id>
+        ## lms_base: LMS host (settings.LMS_BASE, with or without https://). course_id: the course id.
+        'lmsBase': context.get('lms_base', ''),
+        'courseId': context.get('course_id', ''),
+    }
+%>
+## JSON block read by js/tabs/videos.js. The script URLs go in data attributes
+## because static.url() must be used as an expression (${...}), not inside a python block.
+<script type="application/json" id="videos_config"
+        data-d3-src="https://cdn.jsdelivr.net/npm/d3@7.9/dist/d3.min.js"
+        data-filters-src="${static.url('eol_analytics_dashboard/js/filters/chapter_filter.js')}"
+        data-chart-scrollbar-src="${static.url('eol_analytics_dashboard/js/charts/chart_scrollbar.js')}"
+        data-grouped-box-plot-src="${static.url('eol_analytics_dashboard/js/charts/grouped_box_plot_chart.js')}"
+        data-grouped-bar-line-chart-src="${static.url('eol_analytics_dashboard/js/charts/grouped_bar_line_chart.js')}">${videos_config | n, dump_js_escaped_json}</script>
+<header class="tab-header">
+    <h2 class="tab-title">${_('Videos')}</h2>
+</header>
+
+<%doc> Filters by section and subsection: filled by js/tabs/videos.js, they apply to both charts. </%doc>
+<div class="eol-filters">
+    <div class="eol-filter">
+        <label for="filter-section">${_('Seleccione sección')}</label>
+        <select id="filter-section" data-all-label="${_('Todos')}">
+            <option value="">${_('Todos')}</option>
+        </select>
+    </div>
+    <div class="eol-filter">
+        <label for="filter-subsection">${_('Seleccione subsección')}</label>
+        <select id="filter-subsection" data-all-label="${_('Todos')}">
+            <option value="">${_('Todos')}</option>
+        </select>
+    </div>
+</div>
+
+<div class="srl-charts-wrapper">
+
+    <section class="chart-panel" id="panel-visualizacion-videos">
+        <div class="chart-header">
+            <h3 class="chart-title">${_('Visualización de videos')}</h3>
+        </div>
+        <div class="chart-description">
+            <p>${_('Este gráfico muestra la distribución del porcentaje de visualización de cada video entre los estudiantes que vieron al menos parte de él. La distribución no considera a los estudiantes que no lo vieron.')}</p>
+        </div>
+        ${chart_bodies['visualizacion-videos'] | n}
+    </section>
+
+    <section class="chart-panel" id="panel-interaccion-videos">
+        <div class="chart-header">
+            <h3 class="chart-title">${_('Interacción con los videos')}</h3>
+        </div>
+        <div class="chart-description">
+            <p>${_('Las barras muestran el porcentaje de estudiantes que visualizaron al menos una parte de cada video.')}</p>
+            <p>${_('La línea representa el promedio de interacciones (play, pausa y cambio de posición). Esta es una medida de qué tan activamente interactuaron con el recurso.')}</p>
+        </div>
+        ${chart_bodies['interaccion-videos'] | n}
+    </section>
+
+</div>

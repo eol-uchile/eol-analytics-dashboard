@@ -1,0 +1,77 @@
+## mako
+<%!
+    from django.utils.translation import ugettext as _
+    from openedx.core.djangolib.js_utils import dump_js_escaped_json
+%>
+<%namespace name='static' file='/static_content.html'/>
+<%
+    ## Data for the box plot "Dedicación por sección" ({"weeks": [...]}).
+    ## It comes from the Django view context: section_dedication_data
+    activity_per_module_config = {
+        'sectionDedicationData': context.get('section_dedication_data', None),
+        ## Data for "Dedicación por subsección" ({"unit": "hours", "chapters": [{..., "sequentials": [...]}]}).
+        'subsectionDedicationData': context.get('sequential_dedication_data', None),
+        ## Data for "Calificaciones por subsección" ({"chapters": {...}} with grade_average and
+        ## response_rate in each chart_data): subsection_grades_data
+        'subsectionGradesData': context.get('subsection_grades_data', None),
+        ## Data to link each subsection name to the course: <lms_base>/courses/<course_id>/jump_to/<sequential_id>
+        'lmsBase': context.get('lms_base', ''),
+        'courseId': context.get('course_id', ''),
+    }
+%>
+## JSON block read by js/tabs/activity_per_module.js. The script URLs go in data attributes
+## because static.url() must be used as an expression (${...}), not inside a python block.
+<script type="application/json" id="activity_per_module_config"
+        data-d3-src="https://cdn.jsdelivr.net/npm/d3@7.9/dist/d3.min.js"
+        data-filters-src="${static.url('eol_analytics_dashboard/js/filters/chapter_filter.js')}"
+        data-chart-data-src="${static.url('eol_analytics_dashboard/js/charts/chart_data_source.js')}"
+        data-box-plot-src="${static.url('eol_analytics_dashboard/js/charts/box_plot_chart.js')}"
+        data-subsection-bar-line-chart-src="${static.url('eol_analytics_dashboard/js/charts/subsection_bar_line_chart.js')}">${activity_per_module_config | n, dump_js_escaped_json}</script>
+<header class="tab-header">
+    <h2 class="tab-title">${_('Actividad por sección')}</h2>
+</header>
+
+<%doc> Filter by module: it is filled by js/tabs/activity_per_module.js and applies to the 3 charts. </%doc>
+<div class="eol-filters">
+    <div class="eol-filter">
+        <label for="filter-module">${_('Filtrar por sección')}</label>
+        <select id="filter-module" data-all-label="${_('Todos')}">
+            <option value="">${_('Todos')}</option>
+        </select>
+    </div>
+</div>
+
+<div class="srl-charts-wrapper">
+
+    <section class="chart-panel" id="panel-dedicacion-seccion">
+        <div class="chart-header">
+            <h3 class="chart-title">${_('Dedicación por sección')}</h3>
+        </div>
+        <div class="chart-description">
+            <p>${_('El gráfico muestra la distribución del tiempo dedicado (en horas) por las y los estudiantes en cada sección del curso, independientemente del momento en que hayan accedido a ella. Las secciones pueden usarse como filtro para ver el gráfico 3.2.')}</p>
+        </div>
+        ${chart_bodies['dedicacion-seccion'] | n}
+    </section>
+
+    <section class="chart-panel" id="panel-dedicacion-subseccion">
+        <div class="chart-header">
+            <h3 class="chart-title">${_('Dedicación por subsección')}</h3>
+        </div>
+        <div class="chart-description">
+            <p>${_('Este gráfico muestra el tiempo dedicado (en horas, con formato HH:mm) por las y los estudiantes a cada subsección del curso. Al posicionar el cursor sobre cada subsección se pueden ver los valores de la distribución del tiempo dedicado.')}</p>
+        </div>
+        ${chart_bodies['dedicacion-subseccion'] | n}
+    </section>
+
+    <section class="chart-panel" id="panel-calificaciones-subseccion">
+        <div class="chart-header">
+            <h3 class="chart-title">${_('Calificaciones por subsección')}</h3>
+        </div>
+        <div class="chart-description">
+            <p>${_('Las barras muestran el promedio de calificación obtenido por los estudiantes en cada subsección evaluada.')}</p>
+            <p>${_('La línea representa la tasa de respuesta, es decir, la proporción de estudiantes que rindió esa evaluación. Al posicionar el cursor sobre cada subsección se pueden ver ambos valores y la sección a la que pertenece.')}</p>
+        </div>
+        ${chart_bodies['calificaciones-subseccion'] | n}
+    </section>
+
+</div>
