@@ -1,0 +1,132 @@
+/*
+ * Styles of the filters of the dashboard tabs (select by module / section / subsection).
+ * The markup is created by js/filters/chapter_filter.js.
+ *
+ * Colors can be changed with CSS variables, for example in :root:
+ *   --eol-filter-border  border of the dropdown button (default #ced4da)
+ */
+
+.eol-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px 24px;
+    margin: 0 0 16px;
+}
+
+.eol-filter {
+    flex: 1 1 260px;
+    min-width: 0;
+}
+
+.eol-filter label {
+    display: block;
+    margin: 0 0 4px;
+    font-weight: bold;
+    text-align: center;
+    font-family: inherit;
+}
+
+/* ---------- dropdown ---------- */
+
+.eol-select {
+    position: relative;
+}
+
+.eol-select-btn {
+    position: relative;
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 6px 32px 6px 12px;
+    text-align: left;
+    font: inherit;
+    color: #212529;
+    background: #fff;
+    border: 1px solid var(--eol-filter-border, #ced4da);
+    border-radius: 4px;
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Arrow on the right */
+.eol-select-btn::after {
+    content: "";
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    margin-top: -2px;
+    border-top: .3em solid;
+    border-right: .3em solid transparent;
+    border-left: .3em solid transparent;
+}
+
+.eol-select-btn:focus {
+    outline: 2px solid #00acc1;
+    outline-offset: 1px;
+}
+
+/*
+ * The theme styles "button:hover:not(:disabled)" (specificity 0,2,1). These selectors are
+ * stronger (0,4,0), so the dropdown button keeps its own look in every state.
+ */
+.eol-select .eol-select-btn:hover:not(:disabled),
+.eol-select .eol-select-btn:focus:not(:disabled),
+.eol-select .eol-select-btn:active:not(:disabled) {
+    background: #fff;
+    color: #212529;
+    border-color: var(--eol-filter-border, #ced4da);
+    box-shadow: none;
+    transform: none;
+    filter: none;
+    text-decoration: none;
+}
+
+.eol-select .eol-select-btn:focus:not(:disabled) {
+    outline: 2px solid #00acc1;
+    outline-offset: 1px;
+}
+
+/* ---------- list of options ---------- */
+
+.eol-select-menu {
+    position: absolute;
+    z-index: 1000;
+    left: 0;
+    right: 0;
+    top: 100%;
+    margin: 2px 0 0;
+    padding: 8px 0;
+    list-style: none;
+    max-height: 320px;
+    overflow-y: auto;
+    background: #fff;
+    border: 1px solid rgba(0, 0, 0, .15);
+    border-radius: 4px;
+    box-shadow: 0 6px 12px rgba(0, 0, 0, .175);
+}
+
+.eol-select-menu[hidden] {
+    display: none;
+}
+
+.eol-select-item {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 8px 24px;
+    color: #212529;
+    cursor: pointer;
+    line-height: 1.4;
+}
+
+.eol-select-item[aria-selected="true"] {
+    font-weight: bold;
+}
+
+/* Hover and keyboard highlight, full width of the list */
+.eol-select-item.is-active {
+    background: var(--primary-color, #80deea);
+}
