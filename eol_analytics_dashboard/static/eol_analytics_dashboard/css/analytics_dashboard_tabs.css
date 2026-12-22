@@ -1,0 +1,156 @@
+:root {
+    --analytics-primary-color: #0075b4;
+}
+
+/* Tabs */
+
+.eol-dashboard {
+    padding: 1rem 0 2rem;
+}
+
+.eol-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin-bottom: 1.5rem;
+    border-bottom: 2px solid #e3e3e3;
+}
+
+.button .eol-tab-btn {
+    box-shadow: none;
+    background-color: inherit;
+    background-image: inherit;   
+}
+
+.eol-tab-btn {
+    margin-bottom: -2px;
+    padding: 0.6rem 1.1rem;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    border-radius: 0;
+    background: transparent none;
+    box-shadow: none;
+    background-color: inherit;
+    background-image: inherit;
+    box-shadow: none;
+    text-shadow: none;
+    color: #555;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.eol-tab-btn:hover {
+    border-bottom-color: var(--primary-color, var(--analytics-primary-color));
+    color: var(--primary-color, var(--analytics-primary-color));
+    background: transparent none;
+    box-shadow: none !important;
+    background-color: inherit;
+    background-image: inherit;
+    text-shadow: none;
+}
+
+.eol-tab-btn.active {
+    border-bottom-color: var(--primary-color, var(--analytics-primary-color));
+    color: var(--primary-color, var(--analytics-primary-color));
+    background: transparent none;
+    box-shadow: none !important;
+    background-color: inherit;
+    background-image: inherit;
+    text-shadow: none;
+}
+
+/*
+ * The theme styles "button:hover:not(:disabled)" (specificity 0,2,1), which beats the rules above.
+ * These selectors are stronger (0,4,0 and 0,5,0), so the tabs keep their own look in every state.
+ */
+.eol-tabs .eol-tab-btn:hover:not(:disabled),
+.eol-tabs .eol-tab-btn:focus:not(:disabled),
+.eol-tabs .eol-tab-btn:active:not(:disabled) {
+    border-bottom-color: var(--primary-color, var(--analytics-primary-color));
+    color: var(--primary-color, var(--analytics-primary-color));
+    background: transparent none;
+    box-shadow: none !important;
+    text-shadow: none;
+}
+
+.eol-tabs .eol-tab-btn.active:not(:disabled),
+.eol-tabs .eol-tab-btn.active:hover:not(:disabled),
+.eol-tabs .eol-tab-btn.active:focus:not(:disabled),
+.eol-tabs .eol-tab-btn.active:active:not(:disabled) {
+    border-bottom-color: var(--primary-color, var(--analytics-primary-color));
+    color: var(--primary-color, var(--analytics-primary-color));
+}
+
+.eol-tab-btn:focus-visible {
+    outline: 2px solid var(--primary-color, var(--analytics-primary-color));
+    outline-offset: 2px;
+}
+
+.eol-tab-panel[hidden] {
+    display: none;
+}
+
+/* Tabs Headers */
+.tab-header {
+    margin-bottom: 1.5rem;
+}
+
+.tab-title {
+    margin: 0 0 0.75rem;
+    font-size: 1.5rem;
+}
+
+.tab-intro {
+    color: #333;
+    line-height: 1.5;
+}
+
+.tab-intro p {
+    margin: 0 0 0.75rem;
+}
+
+@media (max-width: 600px) {
+    .eol-tab-btn {
+        padding: 0.5rem 0.7rem;
+        font-size: 0.9em;
+    }
+}
+
+/*
+ * Charts that scroll sideways (videos tab). The dashboard draws its own scrollbar under the chart so
+ * it is always visible, so the native one (an overlay that only shows on hover in many browsers) is hidden.
+ */
+.eol-chart-scroll {
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+}
+
+.eol-chart-scroll::-webkit-scrollbar {
+    display: none;
+}
+
+.eol-chart-scroll:focus-visible {
+    outline: 2px solid var(--primary-color, var(--analytics-primary-color));
+    outline-offset: 2px;
+}
+
+/*
+ * Always-visible scrollbar drawn under the charts that scroll sideways (js/charts/chart_scrollbar.js).
+ * Height, colors and radius are set here (the radius is half of the height).
+ */
+.eol-scrollbar {
+    height: 6px;
+    margin: 6px 0 2px;
+    background: #e9ecef;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.eol-scrollbar-thumb {
+    min-width: 30px;
+    background: #8d99a3;
+    border-radius: 5px;
+    cursor: grab;
+}
